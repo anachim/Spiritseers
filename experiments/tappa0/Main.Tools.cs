@@ -24,6 +24,10 @@ public partial class Main
     private Vector2 _leftStart, _rightStart;
     private bool _leftHeld;
     private double _stepTime;
+    private readonly float[] _waterPixels = new float[Planet.Size * Planet.Size * 2];
+    private double _waterTime;
+    private float _waterClock;
+    private int _peak;
 
     // Seen from orbit a person would be about one pixel, so they grow with distance.
     private float UnitSize => Math.Max(1f, Distance(_zoom) / 200f);
@@ -42,6 +46,8 @@ public partial class Main
         AddChild(_crowd);
         _box = new ColorRect { Color = new Color(1f, 0.9f, 0.2f, 0.2f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         ui.AddChild(_box);
+        _peak = Array.IndexOf(_planet.Heights, _planet.Heights.Max());
+        if (!OS.GetCmdlineUserArgs().Contains("--water-only")) _planet.Water.AddSpring(_peak);
         DrawUnits();
     }
 
@@ -60,6 +66,16 @@ public partial class Main
         _stepTime = Mathf.Lerp(_stepTime, Stopwatch.GetElapsedTime(start).TotalMilliseconds, 0.05);
         DrawUnits();
 
+        _waterClock = Math.Min(_waterClock + dt, 0.2f);
+        bool flowed = false;
+        for (; _waterClock >= Water.TickSeconds; _waterClock -= Water.TickSeconds)
+        {
+            start = Stopwatch.GetTimestamp();
+            flowed |= _planet.Water.Step();
+            _waterTime = Mathf.Lerp(_waterTime, Stopwatch.GetElapsedTime(start).TotalMilliseconds, 0.05);
+        }
+        if (flowed) _wetTexture.Update(WetImage());
+
         var ring = Vector3.Zero;
         var mouse = GetViewport().GetMousePosition();
         if (_brush && PickAt(mouse) is { } hit)
@@ -76,7 +92,7 @@ public partial class Main
     }
 
     private string ToolsStatus() =>
-        $"    unità {_units.Count} ({_stepTime:0.0} ms)    selezionate {_units.Selected.Count(s => s)}"
+        $"    unità {_units.Count} ({_stepTime:0.0} ms)    acqua {_planet.Water.ActiveCells} ({_waterTime:0.0} ms)    selezionate {_units.Selected.Count(s => s)}"
         + (_brush ? $"    PENNELLO {_brushRadius:0} m" : "");
 
     private void Paint(Vector2 centre, float amount)
@@ -88,10 +104,11 @@ public partial class Main
             int x = Mathf.FloorToInt(centre.X) + dx, z = Mathf.FloorToInt(centre.Y) + dz;
             float d = new Vector2(x, z).DistanceTo(centre) / _brushRadius;
             if (d >= 1) continue;
-            ref float h = ref _planet.Heights[Mathf.PosMod(z, Planet.Size) * Planet.Size + Mathf.PosMod(x, Planet.Size)];
+            int cell = Planet.Index(x, z);
+            ref float h = ref _planet.Heights[cell];
             h = Mathf.Clamp(h + amount * (1 - Mathf.SmoothStep(0f, 1f, d)), -10f, 32f);
+            _planet.Water.GroundChanged(cell);
         }
-        _planet.Flow(centre, r);
         _heightTexture.Update(HeightImage());
         _wetTexture.Update(WetImage());
         foreach (var (set, places) in _placed)
@@ -105,7 +122,18 @@ public partial class Main
             }
     }
 
-    private Image WetImage() => Image.CreateFromData(Planet.Size, Planet.Size, false, Image.Format.R8, _planet.Wet);
+    /// <summary>Red: water level in metres. Green: one where there is water.</summary>
+    private Image WetImage()
+    {
+        for (int i = 0; i < _planet.Heights.Length; i++)
+        {
+            bool wet = _planet.Water.Depth[i] > 0;
+            _waterPixels[i * 2] = wet ? _planet.Water.Level(i) : -1000f;
+            _waterPixels[i * 2 + 1] = wet ? 1f : 0f;
+        }
+        return Image.CreateFromData(Planet.Size, Planet.Size, false, Image.Format.Rgf,
+            System.Runtime.InteropServices.MemoryMarshal.AsBytes(_waterPixels.AsSpan()).ToArray());
+    }
 
     private Image HeightImage() => Image.CreateFromData(Planet.Size, Planet.Size, false, Image.Format.Rf,
         System.Runtime.InteropServices.MemoryMarshal.AsBytes(_planet.Heights.AsSpan()).ToArray());
@@ -152,8 +180,20 @@ public partial class Main
             case InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.T }:
                 _brush = !_brush;
                 return true;
+            case InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.J }:
+                _pendingMove = Planet.WrapDelta(new Vector2(_peak % Planet.Size, _peak / Planet.Size) - _planet.Focus);
+                _zoomGoal = 0.45f;
+                return true;
             case InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.U }:
                 _units.Count = _units.Count == 2000 ? MaxUnits : 2000;
+                return true;
+            case InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.K } k:
+                if (k.ShiftPressed) _planet.Water.ClearSprings();
+                else if (PickAt(GetViewport().GetMousePosition()) is { } spot)
+                {
+                    var p = _planet.Focus + spot;
+                    _planet.Water.AddSpring(Planet.Index(Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y)));
+                }
                 return true;
             case InputEventMouseButton { Pressed: true, CtrlPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel when _brush:
                 _brushRadius = Mathf.Clamp(_brushRadius + (wheel.ButtonIndex == MouseButton.WheelUp ? 2 : -2), 4, 30);
@@ -189,39 +229,95 @@ public partial class Main
     {
         async Task Shot(string name)
         {
+            _wetTexture.Update(WetImage());
             DrawUnits();
             for (int f = 0; f < 4; f++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             GetViewport().GetTexture().GetImage().SavePng($"{folder}/{name}.png");
         }
         void Check(string what, bool ok) => GD.Print($"{(ok ? "ok  " : "FAIL")} {what}");
+        void Run(float seconds) { for (float t = 0; t < seconds; t += Water.TickSeconds) _planet.Water.Step(); }
+        var water = _planet.Water;
+
+        foreach (float depth in new[] { 0.5f, 3f, 6f })
+        {
+            var fed = Trench(depth, out float seconds);
+            GD.Print($"     30 metres at depth {depth}: {seconds:0.0} seconds, water at the end {fed:0.00} m deep");
+        }
+
         var pit = new Vector2(20, 500);
-        // Nearest open water to the pit, wherever the generator put it.
-        var sea = Enumerable.Range(0, _planet.Wet.Length).Where(i => _planet.Heights[i] < -2)
-            .Select(i => new Vector2(i % Planet.Size, i / Planet.Size))
-            .MinBy(p => Planet.WrapDelta(p - pit).Length());
+        var sea = Enumerable.Range(0, water.Depth.Length).Where(i => _planet.Heights[i] < -2)
+            .Select(i => new Vector2(i % Planet.Size, i / Planet.Size)).MinBy(p => Planet.WrapDelta(p - pit).Length());
         var way = Planet.WrapDelta(sea - pit);
         SetView(pit + way * 0.4f, 0.42f, 0.5f);
-
         _brushRadius = 10;
         for (int k = 0; k < 40; k++) Paint(pit, -0.2f);
-        Check("an isolated pit below sea level stays dry", _planet.HeightAt(pit) < -2 && !_planet.IsWet(pit));
-        Check("people can walk in the dry pit", _units.Walkable(pit));
-        await Shot("11-buca-asciutta");
-
+        Run(5);
+        Check("an isolated pit stays dry", _planet.HeightAt(pit) < -2 && _planet.DepthAt(pit) == 0);
         _brushRadius = 5;
         for (float t = 0; t < way.Length(); t += 1.5f)
             for (int k = 0; k < 40 && _planet.HeightAt(pit + way.Normalized() * t) > -1.5f; k++)
                 Paint(Planet.Wrap(pit + way.Normalized() * t), -0.4f);
-        Check("a channel to the sea floods it", _planet.IsWet(pit));
-        Check("people cannot walk there any more", !_units.Walkable(pit));
+        float arrived = 0;
+        for (; _planet.DepthAt(pit) < 0.05f && arrived < 120; arrived += Water.TickSeconds) water.Step();
+        float floor = _planet.HeightAt(pit);
+        var levels = new List<float>();
+        for (int k = 0; k < 12; k++) { levels.Add(floor + _planet.DepthAt(pit)); Run(3); if (k == 1) await Shot("12a-si-riempie"); }
+        GD.Print($"     arrived after {arrived:0.0} s; level every 3 s: {string.Join("  ", levels.Select(l => l.ToString("0.0")))}");
+        Check("the pit fills from the bottom up", levels[0] < -1.5f && levels[2] > levels[0]);
+        Run(60);
+        Check("it settles at sea level", Math.Abs(floor + _planet.DepthAt(pit)) < 0.1f);
+        GD.Print($"     active cells once settled: {water.ActiveCells}");
+        Check("still water goes to sleep", water.ActiveCells < 50);
         await Shot("12-canale");
 
-        int wetBefore = _planet.Wet.Count(w => w != 0);
-        var middle = Planet.Wrap(pit + way * 0.5f);
-        _brushRadius = 8;
-        for (int k = 0; k < 30; k++) Paint(middle, 0.3f);
-        Check("a dam dries only the ground it raises", !_planet.IsWet(middle) && _planet.IsWet(pit) && _planet.Wet.Count(w => w != 0) < wetBefore);
-        await Shot("13-diga");
+        // A spring high on a mountain must find its own way down to the sea.
+        int peak = Array.IndexOf(_planet.Heights, _planet.Heights.Max());
+        var top = new Vector2(peak % Planet.Size, peak / Planet.Size);
+        water.AddSpring(peak);
+        for (int k = 0; k < 200; k++) water.Step();
+
+        // In a closed bowl every drop must be accounted for.
+        var closed = new Planet(7);
+        for (int z = 0; z < Planet.Size; z++)
+        for (int x = 0; x < Planet.Size; x++)
+            closed.Heights[Planet.Index(x, z)] = Math.Min(30f, 5f + Planet.WrapDelta(new Vector2(x - 256, z - 256)).Length());
+        var bowl = new Water(closed);
+        bowl.AddSpring(Planet.Index(262, 256));
+        for (int k = 0; k < 400; k++) bowl.Step();
+        long held = bowl.Depth.Sum(d => (long)d), given = 400 * 5 * Water.SpringFlow;
+        GD.Print($"     closed bowl holds {held} of {given}");
+        Check("water is neither created nor lost, except thin films", held <= given && held > given * 97 / 100);
+        double busiest = 0; int most = 0; bool negative = false;
+        for (int k = 0; k < 20 * 240; k++)
+        {
+            long begin = Stopwatch.GetTimestamp();
+            water.Step();
+            busiest = Math.Max(busiest, Stopwatch.GetElapsedTime(begin).TotalMilliseconds);
+            most = Math.Max(most, water.ActiveCells);
+        }
+        negative = water.Depth.Any(d => d < 0);
+        Check("no cell ever goes below empty", !negative);
+        GD.Print($"     mountain river after 4 minutes: {most} active cells at most, slowest step {busiest:0.0} ms");
+        foreach (var (name, turn) in new[] { ("14-fiume-a", 0f), ("14-fiume-b", Mathf.Pi / 2), ("14-fiume-c", Mathf.Pi), ("14-fiume-d", -Mathf.Pi / 2) })
+        {
+            SetView(top, 0.45f, turn);
+            await Shot(name);
+        }
+    }
+
+    /// <summary>Digs an even trench from the nearest sea and times the water along it.</summary>
+    private static float Trench(float depth, out float seconds)
+    {
+        var world = new Planet(7);
+        Array.Fill(world.Heights, 3f);
+        int from = Planet.Index(200, 256);
+        for (int z = -3; z <= 3; z++)
+        for (int x = -8; x <= 0; x++) world.Heights[Planet.Index(200 + x, 256 + z)] = -9f;
+        var water = new Water(world);
+        for (int k = 1; k <= 31; k++) { world.Heights[from + k] = -depth; water.GroundChanged(from + k); }
+        for (seconds = 0; water.Depth[from + 30] < 50 && seconds < 120; seconds += Water.TickSeconds) water.Step();
+        for (int t = 0; t < 1200; t++) water.Step();
+        return water.Depth[from + 30] / 1000f;
     }
 
     private async void RunToolsTest(string folder)

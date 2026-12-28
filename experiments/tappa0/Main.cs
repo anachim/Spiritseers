@@ -50,7 +50,7 @@ public partial class Main : Node3D
         int extent = Planet.Size * 6 / 10 / 4 * 4;
         _terrain = Material("terrain", heights);
         AddSurface(extent * 2, 1, _terrain);
-        AddSurface(extent * 2, 4, Material("water", heights)).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        AddSurface(extent * 2, 1, Material("water", heights)).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 
         var random = new Random(3);
         var trees = new List<Transform3D>();
@@ -120,6 +120,8 @@ public partial class Main : Node3D
 
             Clic o riquadro: seleziona     Clic destro: manda le unità
             U: 2.000 o 5.000 unità
+            J: vai alla cascata
+            K: crea una sorgente (Maiusc+K le toglie)
             T: pennello (clic alza, Maiusc+clic abbassa, Ctrl+rotella dimensione)
             """;
         BuildTools(ui);
@@ -137,6 +139,7 @@ public partial class Main : Node3D
         var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/{shader}.gdshader") };
         material.SetShaderParameter("heights", heights);
         material.SetShaderParameter("wet", _wetTexture);
+        material.SetShaderParameter("wet_smooth", _wetTexture);
         return material;
     }
 

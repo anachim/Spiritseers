@@ -59,10 +59,26 @@ RTX 4060 Laptop, a 1600x900, con grafica provvisoria.
 
 ### 1. Base della simulazione
 
-- [ ] Griglia senza bordi, altezze intere, pendenze, acqua collegata
-- [ ] Movimento e percorsi, ricalcolati solo dove cambia il terreno
-- [ ] Stessi comandi e stesso seed danno lo stesso checksum, tick per tick
-- [ ] Una partita registrata si può rivedere
+- [x] Griglia senza bordi, altezze intere, pendenze, acqua collegata
+- [x] Movimento e percorsi, ricalcolati solo dove cambia il terreno
+- [x] Stessi comandi e stesso seed danno lo stesso checksum, tick per tick
+- [x] Una partita registrata si può rivedere
+
+**Esito (28 dicembre 2026): superata.** 64 test, stesso risultato in Debug e Release. Tempi per istante di
+gioco (50 ms disponibili, 20 istanti al secondo), con 2.000 unità su mappa da 512:
+
+| Scenario | Media | Peggiore |
+|---|---|---|
+| Tutti fermi | 0,4 ms | 2 ms |
+| In marcia, 40 gruppi | 6 ms | 49 ms |
+| Come sopra, con terreno modificato di continuo | 14 ms | 38 ms |
+
+- Verificato su un solo PC: la prova su computer diversi arriva con la tappa 6.
+- Le mappe sono provvisorie: partenze eque e spiriti arrivano con la tappa 5.
+- Chi viene allagato nuota a riva. Le regole su chi annega arrivano con la tappa 4.
+
+Comandi: `dotnet test` per i test, `dotnet run -c Release --project tests/Spiritseers.Simulation.Bench` per
+i tempi.
 
 ### 2. Villaggio
 

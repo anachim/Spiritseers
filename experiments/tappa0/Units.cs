@@ -44,7 +44,7 @@ public sealed class Units
     public bool Walkable(Vector2 p)
     {
         float h = _planet.HeightAt(p);
-        return !_planet.IsWet(p)
+        return _planet.DepthAt(p) < 0.4f
                && Math.Abs(_planet.HeightAt(p + Vector2.Right) - h) < 1.1f
                && Math.Abs(_planet.HeightAt(p + Vector2.Down) - h) < 1.1f;
     }
@@ -124,7 +124,7 @@ public sealed class Units
         {
             float c = Mathf.Cos(_heading[i]), s = Mathf.Sin(_heading[i]);
             Buffer[o] = c; Buffer[o + 1] = 0; Buffer[o + 2] = s; Buffer[o + 3] = Position[i].X;
-            Buffer[o + 4] = 0; Buffer[o + 5] = 1; Buffer[o + 6] = 0; Buffer[o + 7] = _planet.SurfaceAt(Position[i]);
+            Buffer[o + 4] = 0; Buffer[o + 5] = 1; Buffer[o + 6] = 0; Buffer[o + 7] = (_planet.DepthAt(Position[i]) < 0.4f ? _planet.HeightAt(Position[i]) : _planet.SurfaceAt(Position[i]));
             Buffer[o + 8] = -s; Buffer[o + 9] = 0; Buffer[o + 10] = c; Buffer[o + 11] = Position[i].Y;
             var color = Selected[i] ? new Color(1f, 0.9f, 0.2f) : i % 2 == 0 ? new Color(0.2f, 0.45f, 0.95f) : new Color(0.9f, 0.25f, 0.2f);
             Buffer[o + 12] = color.R; Buffer[o + 13] = color.G; Buffer[o + 14] = color.B; Buffer[o + 15] = 1;

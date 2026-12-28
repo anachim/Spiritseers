@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Spiritseers.Simulation/Spiritseers.Simulation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Spiritseers.Simulation.Bench/Spiritseers.Simulation.Bench.csproj" />
+    <Project Path="tests/Spiritseers.Simulation.Tests/Spiritseers.Simulation.Tests.csproj" />
+  </Folder>
+</Solution>

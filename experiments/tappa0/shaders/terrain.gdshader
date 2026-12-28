@@ -47,7 +47,7 @@ void fragment() {
 	c = mix(c, rock, smoothstep(17.0, 21.0, height));
 	c = mix(c, snow, smoothstep(24.0, 27.0, height) * (1.0 - smoothstep(0.30, 0.5, slope)));
 	c = mix(c, vec3(0.10, 0.20, 0.26), smoothstep(0.0, -7.0, height));
-	float dry = 1.0 - smoothstep(0.0, 0.3, texture(wet, (flat_pos + 0.5) / world_size).r);
+	float dry = 1.0 - smoothstep(0.0, 0.3, texture(wet, (flat_pos + 0.5) / world_size).g);
 	vec3 earth = mix(vec3(0.42, 0.29, 0.17), vec3(0.48, 0.34, 0.20), grain);
 	c = mix(c, earth, dry * smoothstep(0.6, -0.4, height));
 	if (show_border) {

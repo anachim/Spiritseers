@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Godot;
 
 namespace Tappa0;
@@ -14,8 +13,7 @@ public sealed class Planet
 
     public readonly float[] Heights = new float[Size * Size];
 
-    /// <summary>255 where water stands. Low ground stays dry until water can reach it.</summary>
-    public readonly byte[] Wet = new byte[Size * Size];
+    public readonly Water Water;
 
     public Vector2 Focus;
     public float Radius = GlobeRadius;
@@ -38,7 +36,7 @@ public sealed class Planet
             }
             Heights[z * Size + x] = Mathf.Clamp(h, -10f, 32f);
         }
-        for (int i = 0; i < Wet.Length; i++) Wet[i] = Heights[i] < 0 ? (byte)255 : (byte)0;
+        Water = new Water(this);
     }
 
     public static Vector2 Wrap(Vector2 p) => new(Mathf.PosMod(p.X, Size), Mathf.PosMod(p.Y, Size));
@@ -56,40 +54,37 @@ public sealed class Planet
             Mathf.Lerp(Cell(x, z + 1), Cell(x + 1, z + 1), fx), fz);
     }
 
-    private static int Index(int x, int z) => Mathf.PosMod(z, Size) * Size + Mathf.PosMod(x, Size);
+    public static int Index(int x, int z) => Mathf.PosMod(z, Size) * Size + Mathf.PosMod(x, Size);
 
-    /// <summary>Water level where there is water, bare ground elsewhere.</summary>
-    public float SurfaceAt(Vector2 p) => IsWet(p) ? Math.Max(0f, HeightAt(p)) : HeightAt(p);
-
-    /// <summary>True next to any wet cell, matching how the water shader blends the mask.</summary>
-    public bool IsWet(Vector2 p)
+    /// <summary>Where a ray meets the world: the water surface, or bare ground.</summary>
+    public float SurfaceAt(Vector2 p)
     {
         int x = Mathf.FloorToInt(p.X), z = Mathf.FloorToInt(p.Y);
-        return (Wet[Index(x, z)] | Wet[Index(x + 1, z)] | Wet[Index(x, z + 1)] | Wet[Index(x + 1, z + 1)]) != 0;
+        float ground = HeightAt(p);
+        if ((Water.Depth[Index(x, z)] | Water.Depth[Index(x + 1, z)] | Water.Depth[Index(x, z + 1)] | Water.Depth[Index(x + 1, z + 1)]) == 0) return ground;
+        float fx = p.X - x, fz = p.Y - z;
+        return Mathf.Max(ground, Mathf.Lerp(
+            Mathf.Lerp(WaterCorner(x, z), WaterCorner(x + 1, z), fx),
+            Mathf.Lerp(WaterCorner(x, z + 1), WaterCorner(x + 1, z + 1), fx), fz));
     }
 
-    /// <summary>After the ground changed around a point: dries raised cells and lets water spread into low ones.</summary>
-    public void Flow(Vector2 centre, int radius)
+    // Dry corners follow the same rule as the water shader.
+    private float WaterCorner(int x, int z)
     {
-        var open = new Queue<(int X, int Z)>();
-        int cx = Mathf.FloorToInt(centre.X), cz = Mathf.FloorToInt(centre.Y);
-        for (int z = cz - radius - 1; z <= cz + radius + 1; z++)
-        for (int x = cx - radius - 1; x <= cx + radius + 1; x++)
+        int here = Index(x, z);
+        if (Water.Depth[here] > 0) return Water.Level(here);
+        float best = -1000f;
+        for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++)
         {
-            int i = Index(x, z);
-            if (Heights[i] >= 0) Wet[i] = 0;
-            else if (Wet[i] != 0) open.Enqueue((x, z));
+            int near = Index(x + dx, z + dz);
+            if (Water.Depth[near] > 0) best = Math.Max(best, Water.Level(near));
         }
-        while (open.TryDequeue(out var c))
-            for (int dz = -1; dz <= 1; dz++)
-            for (int dx = -1; dx <= 1; dx++)
-            {
-                int i = Index(c.X + dx, c.Z + dz);
-                if (Wet[i] != 0 || Heights[i] >= 0) continue;
-                Wet[i] = 255;
-                open.Enqueue((c.X + dx, c.Z + dz));
-            }
+        return Math.Min(best, Heights[here] - 0.05f);
     }
+
+    /// <summary>Metres of water at the nearest cell.</summary>
+    public float DepthAt(Vector2 p) => Water.Depth[Index(Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y))] / 1000f;
 
     private float Cell(int x, int z) => Heights[Mathf.PosMod(z, Size) * Size + Mathf.PosMod(x, Size)];
 
