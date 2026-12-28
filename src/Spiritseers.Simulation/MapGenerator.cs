@@ -4,6 +4,7 @@ namespace Spiritseers.Simulation;
 internal static class MapGenerator
 {
     private const int StartHeight = 30;
+    private const int RiverTicks = 120 * Match.TicksPerSecond;
 
     public static (int X, int Z)[] Starts(int size) => [(0, 0), (size / 2, size / 2)];
 
@@ -16,6 +17,8 @@ internal static class MapGenerator
             int height = (Noise(x, z, size, seed) - 470) * 9 / 10;
             // Steeper high ground, so mountains become real barriers.
             if (height > 90) height += (height - 90) * 2;
+            // Round off the summits: clamping them to the highest height would cut them flat.
+            if (height > 200) height = 200 + (height - 200) * 140 / (height + 40);
             foreach (var (sx, sz) in Starts(size))
             {
                 int distance = Fixed.Length(world.CellDelta(sx, x), world.CellDelta(sz, z));
@@ -26,6 +29,23 @@ internal static class MapGenerator
             world.SetHeight(world.Index(x, z), height);
         }
         world.FillLowGround();
+    }
+
+    /// <summary>Puts springs on the highest summits, far apart, and lets their rivers reach the sea.</summary>
+    public static void AddRivers(World world, int count)
+    {
+        if (count <= 0) return;
+        var summits = Enumerable.Range(0, world.CellCount).OrderByDescending(world.Height).ThenBy(c => c);
+        var chosen = new List<int>();
+        foreach (int cell in summits)
+        {
+            if (chosen.Any(c => Fixed.Length(world.CellDelta(world.XOf(c), world.XOf(cell)), world.CellDelta(world.ZOf(c), world.ZOf(cell))) < world.Size / 4)) continue;
+            chosen.Add(cell);
+            world.Water.AddSpring(cell);
+            if (chosen.Count == count) break;
+        }
+        for (int i = 0; i < RiverTicks; i++) world.Water.Step();
+        world.Changes.Clear();
     }
 
     /// <summary>Four octaves of value noise, from 0 to 1023, wrapping with the world.</summary>

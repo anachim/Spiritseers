@@ -54,7 +54,7 @@ public class MovementTests
         match.Run(5);
         Assert.Equal(2, match.Movement.FieldsBuilt);
         match.Step([Command.Reshape(0, 50, 0, 5, 60)]);
-        match.Run(5);
+        match.Run(25);
         Assert.Equal(3, match.Movement.FieldsBuilt);
     }
 
@@ -105,22 +105,13 @@ public class MovementTests
         Assert.False(match.World.IsWater(match.World.CellAt(match.Units.Position(0))));
     }
 
-    [Fact]
-    public void People_outrun_shallow_water_but_not_a_deep_flood()
-    {
-        const int Person = 200;
-        Assert.True(Fixed.One / World.FloodDelay(-10) < Person);
-        Assert.True(Fixed.One / World.FloodDelay(-30) < Person);
-        Assert.True(Fixed.One / World.FloodDelay(-60) > Person);
-    }
-
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
     public void Nobody_ever_walks_into_water_or_through_a_cliff(ulong seed)
     {
-        var match = new Simulation(new MatchSetup(seed, 7, 40));
+        var match = new Match(new MatchSetup(seed, 7, 40));
         var random = new DeterministicRandom(seed);
         for (int tick = 0; tick < 800; tick++)
         {

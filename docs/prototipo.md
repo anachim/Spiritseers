@@ -63,22 +63,27 @@ RTX 4060 Laptop, a 1600x900, con grafica provvisoria.
 - [x] Movimento e percorsi, ricalcolati solo dove cambia il terreno
 - [x] Stessi comandi e stesso seed danno lo stesso checksum, tick per tick
 - [x] Una partita registrata si può rivedere
+- [x] Acqua che scorre: fiumi, laghi in quota, cascate, dighe e guadi
+- [x] Collegata a Godot nella cartella `game`
 
-**Esito (28 dicembre 2026): superata.** 64 test, stesso risultato in Debug e Release. Tempi per istante di
+**Esito (28 dicembre 2026): superata.** 73 test, stesso risultato in Debug e Release. Tempi per istante di
 gioco (50 ms disponibili, 20 istanti al secondo), con 2.000 unità su mappa da 512:
 
 | Scenario | Media | Peggiore |
 |---|---|---|
-| Tutti fermi | 0,4 ms | 2 ms |
-| In marcia, 40 gruppi | 6 ms | 49 ms |
-| Come sopra, con terreno modificato di continuo | 14 ms | 38 ms |
+| Tutti fermi | 0,3 ms | 2 ms |
+| In marcia, 40 gruppi | 6 ms | 53 ms |
+| Come sopra, con terreno modificato di continuo | 11 ms | 69 ms |
+| 40 gruppi, 3 fiumi, dighe e canali di continuo | 10 ms | 50 ms |
 
+- **Da migliorare:** con 2.000 persone in marcia i picchi superano a volte i 50 ms (99% degli istanti sotto
+  31 ms). La causa va misurata e i picchi ridotti prima della tappa 6.
 - Verificato su un solo PC: la prova su computer diversi arriva con la tappa 6.
 - Le mappe sono provvisorie: partenze eque e spiriti arrivano con la tappa 5.
 - Chi viene allagato nuota a riva. Le regole su chi annega arrivano con la tappa 4.
 
 Comandi: `dotnet test` per i test, `dotnet run -c Release --project tests/Spiritseers.Simulation.Bench` per
-i tempi.
+i tempi. Prova automatica del gioco, dalla cartella `game`: Godot con `--path . -- --selftest cartella`.
 
 ### 2. Villaggio
 
@@ -125,5 +130,5 @@ Almeno 10 partite, con persone diverse. Si osserva:
 
 ## Prima di iniziare
 
-- [ ] Installare Godot, versione **.NET** (quella standard non supporta C#)
-- [ ] Inizializzare il repository git
+- [x] Installare Godot, versione **.NET** (quella standard non supporta C#)
+- [x] Inizializzare il repository git

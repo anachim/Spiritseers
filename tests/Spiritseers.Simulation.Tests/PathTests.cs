@@ -68,7 +68,7 @@ public class PathTests
         for (int n = 0; n < 40; n++)
         {
             world.Reshape(random.Next(64), random.Next(64), 1 + random.Next(6), random.Next(160) - 80);
-            world.SpreadWater();
+            world.Water.Step();
             foreach (int cell in world.Changes) regions.MarkCell(cell);
             world.Changes.Clear();
             regions.Refresh();

@@ -334,12 +334,14 @@ Mappa delle altezze con valori **interi**, circa un metro per cella.
 | **Media** | Lento in salita | Solo con le terrazze |
 | **Ripida** | Impossibile a piedi | No |
 
-- Il mare ha un livello fisso. Un terreno più basso si allaga **solo se è collegato all'acqua**.
-- L'acqua **avanza poco alla volta**, tanto più in fretta quanto più è profondo lo scavo sotto il livello
-  del mare: circa 1,5 m/s in un solco, 2 a tre metri, 5 da sei metri in giù. Una persona fa 4 m/s: da un
-  canale normale scappa, da uno molto profondo no.
-- Una diga asciuga solo dove il terreno si alza. L'acqua rimasta isolata resta come laghetto.
-- Un solo livello d'acqua: niente fiumi che scendono dalle montagne nel prototipo.
+- Il mare ha un livello fisso e non si esaurisce. Il resto dell'acqua è una **quantità per cella** che scorre
+  verso il basso: uno scavo si allaga **solo se è collegato all'acqua**, e si riempie dal fondo.
+- L'acqua corre tanto più in fretta quanto più grandi sono salto e profondità. Per 30 metri di canale: circa
+  20 secondi se è profondo mezzo metro, 6 a tre metri, 5 a sei metri. Una persona ne impiega 7 o 8.
+- Le **sorgenti** in montagna creano fiumi, laghi in quota e cascate, senza regole a parte.
+- Il terreno assorbe solo i veli d'acqua sottili, e lentamente: un fiume perde circa il 10% lungo la discesa.
+- Una diga trattiene l'acqua, che si accumula e poi la scavalca nel punto più basso.
+- Fino a circa 40 cm d'acqua si **guada**; oltre non si passa a piedi.
 - Se cambia il terreno sotto un edificio, le piccole variazioni non hanno effetto, le medie
   danneggiano, le forti fanno crollare.
 - Le unità scivolano dai pendii troppo ripidi.
@@ -428,7 +430,7 @@ può distruggere una Meraviglia.
 
 ### Scelte
 
-- **Motore: Godot con C#.** Licenza MIT, nessuna royalty. Da confermare con l'esperimento della tappa 0.
+- **Motore: Godot con C#.** Licenza MIT, nessuna royalty. Confermato con l'esperimento della tappa 0.
 - **Simulazione separata**: libreria C# senza dipendenze da Godot, testabile da sola.
 - **Multiplayer lockstep deterministico**: in rete viaggiano solo i comandi.
 - **Dati esterni**: spiriti, visioni, unità ed edifici stanno in file dati. Il gioco base è esso stesso

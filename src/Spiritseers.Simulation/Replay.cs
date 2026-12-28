@@ -3,9 +3,9 @@ namespace Spiritseers.Simulation;
 /// <summary>A match as setup plus commands, with checksums to prove a playback is faithful.</summary>
 public sealed class Replay(MatchSetup setup)
 {
-    public const int ChecksumInterval = Simulation.TicksPerSecond;
+    public const int ChecksumInterval = Match.TicksPerSecond;
     private const uint Magic = 0x52505353; // "SSPR"
-    private const int Version = 1;
+    private const int Version = 2;
 
     private readonly List<(int Tick, Command Command)> _commands = [];
     private readonly List<ulong> _checksums = [];
@@ -15,7 +15,7 @@ public sealed class Replay(MatchSetup setup)
     public IReadOnlyList<(int Tick, Command Command)> Commands => _commands;
 
     /// <summary>Advances the simulation and writes down what happened.</summary>
-    public void Step(Simulation simulation, IReadOnlyList<Command> commands)
+    public void Step(Match simulation, IReadOnlyList<Command> commands)
     {
         if (simulation.Tick != Ticks) throw new InvalidOperationException("The recording must follow the match from its first tick.");
         foreach (var command in commands) _commands.Add((Ticks, command));
@@ -25,9 +25,9 @@ public sealed class Replay(MatchSetup setup)
     }
 
     /// <summary>Plays the match again. Throws at the first checksum that differs.</summary>
-    public Simulation Play(Action<Simulation>? afterTick = null)
+    public Match Play(Action<Match>? afterTick = null)
     {
-        var simulation = new Simulation(Setup);
+        var simulation = new Match(Setup);
         var now = new List<Command>();
         int next = 0;
         for (int tick = 0; tick < Ticks; tick++)
@@ -50,6 +50,7 @@ public sealed class Replay(MatchSetup setup)
         writer.Write(Setup.Seed);
         writer.Write(Setup.SizeLog2);
         writer.Write(Setup.UnitsPerPlayer);
+        writer.Write(Setup.Springs);
         writer.Write(Ticks);
         writer.Write(_commands.Count);
         foreach (var (tick, command) in _commands)
@@ -65,7 +66,7 @@ public sealed class Replay(MatchSetup setup)
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         if (reader.ReadUInt32() != Magic) throw new InvalidDataException("This is not a Spiritseers replay.");
         if (reader.ReadInt32() is var version and not Version) throw new InvalidDataException($"Replay version {version} is not supported.");
-        var replay = new Replay(new MatchSetup(reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32())) { Ticks = reader.ReadInt32() };
+        var replay = new Replay(new MatchSetup(reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32())) { Ticks = reader.ReadInt32() };
         int count = reader.ReadInt32();
         for (int i = 0, last = 0; i < count; i++)
         {

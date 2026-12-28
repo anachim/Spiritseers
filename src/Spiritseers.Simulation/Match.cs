@@ -3,20 +3,21 @@ using System.Runtime.InteropServices;
 namespace Spiritseers.Simulation;
 
 /// <summary>Everything needed to start the same match on every computer.</summary>
-public sealed record MatchSetup(ulong Seed, int SizeLog2 = 9, int UnitsPerPlayer = 5);
+public sealed record MatchSetup(ulong Seed, int SizeLog2 = 9, int UnitsPerPlayer = 5, int Springs = 0);
 
 /// <summary>The rules of the game. Same setup and same commands always give the same state.</summary>
-public sealed class Simulation
+public sealed class Match
 {
     public const int TicksPerSecond = 20;
 
     private readonly Movement _movement;
 
-    public Simulation(MatchSetup setup)
+    public Match(MatchSetup setup)
     {
         Setup = setup;
         World = new World(setup.SizeLog2);
         MapGenerator.Fill(World, setup.Seed);
+        MapGenerator.AddRivers(World, setup.Springs);
         Random = new DeterministicRandom(setup.Seed);
         var starts = MapGenerator.Starts(World.Size);
         for (int player = 0; player < starts.Length; player++)
@@ -48,6 +49,9 @@ public sealed class Simulation
                     World.Reshape(command.X, command.Z, command.Radius, command.Amount);
                     ApplyGround();
                     break;
+                case CommandKind.Spring:
+                    World.Water.AddSpring(World.Index(command.X, command.Z));
+                    break;
                 case CommandKind.Move:
                     var units = command.Units
                         .Where(u => u >= 0 && u < Units.Count && Units.Owner(u) == command.Player)
@@ -56,7 +60,7 @@ public sealed class Simulation
                     break;
             }
         }
-        World.SpreadWater();
+        World.Water.Step();
         ApplyGround();
         _movement.Step(Tick);
         Tick++;
@@ -75,8 +79,19 @@ public sealed class Simulation
         Add((ulong)Tick);
         Add(Random.State);
         foreach (ulong word in Words(MemoryMarshal.AsBytes(World.Heights))) Add(word);
-        foreach (ulong word in Words(MemoryMarshal.AsBytes(World.Water))) Add(word);
-        foreach (int cell in World.WaterFront) Add((ulong)(uint)cell << 32 | (uint)World.WaterAge(cell));
+        foreach (ulong word in Words(MemoryMarshal.AsBytes(World.Water.Depths))) Add(word);
+        foreach (ulong word in Words(MemoryMarshal.AsBytes(World.Water.EastFlows))) Add(word);
+        foreach (ulong word in Words(MemoryMarshal.AsBytes(World.Water.SouthFlows))) Add(word);
+        foreach (int spring in World.Water.Springs) Add((ulong)spring);
+        // Depth alone does not tell the sea, or a ford between its two thresholds.
+        for (int i = 0; i < World.CellCount; i += 32)
+        {
+            ulong bits = 0;
+            for (int j = 0; j < 32; j++)
+                bits = bits << 2 | (World.Water.IsSea(i + j) ? 2u : 0u) | (World.Water.IsDeep(i + j) ? 1u : 0u);
+            Add(bits);
+        }
+        Add((ulong)World.Water.Ticks);
         for (int i = 0; i < Units.Count; i++)
         {
             Add((ulong)(uint)Units.Positions[i].X << 32 | (uint)Units.Positions[i].Z);

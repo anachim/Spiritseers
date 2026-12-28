@@ -7,7 +7,7 @@ public class DeterminismTests
 {
     private static ulong[] Play(ulong seed, int ticks, Replay? recording = null)
     {
-        var match = new Simulation(new MatchSetup(seed, 7, 40));
+        var match = new Match(new MatchSetup(seed, 7, 40));
         recording ??= new Replay(match.Setup);
         var random = new DeterministicRandom(seed);
         var sums = new ulong[ticks];
@@ -43,14 +43,14 @@ public class DeterminismTests
     /// </summary>
     [Fact]
     public void The_result_is_the_same_on_every_computer() =>
-        Assert.Equal(789863317287058523UL, Play(7, 1000)[^1]);
+        Assert.Equal(4538860233957176789UL, Play(7, 1000)[^1]);
 
     [Fact]
     public void The_checksum_notices_every_kind_of_change()
     {
-        ulong Sum(Action<Simulation> change)
+        ulong Sum(Action<Match> change)
         {
-            var match = new Simulation(new MatchSetup(1, 7, 5));
+            var match = new Match(new MatchSetup(1, 7, 5));
             match.Step([Command.Move(0, [0, 1], 30, 30)]);
             change(match);
             return match.Checksum();
@@ -65,6 +65,8 @@ public class DeterminismTests
             Sum(m => m.Units.Finished[0] = 5),
             Sum(m => m.Random.Next()),
             Sum(m => m.Movement.Orders.Values.First().Reconsider = true),
+            Sum(m => m.World.Water.AddSpring(5)),
+            Sum(m => m.World.Water.Step()),
             Sum(m => m.Step([])),
         ];
         Assert.Equal(sums.Length, sums.Distinct().Count());

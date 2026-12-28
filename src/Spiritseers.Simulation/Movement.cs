@@ -135,7 +135,8 @@ internal sealed class Movement
 
     private void RouteOrders(int tick)
     {
-        var stale = _orders.Values.Where(o => o.Stale || (o.Reconsider && tick >= o.RetryAt)).Take(RoutesPerTick).ToArray();
+        // Moving water can touch a route at every tick, so one order waits a second between routes.
+        var stale = _orders.Values.Where(o => (o.Stale || o.Reconsider) && tick >= o.RetryAt).Take(RoutesPerTick).ToArray();
         foreach (var order in stale)
         {
             var members = new List<int>();

@@ -4,6 +4,7 @@ public enum CommandKind : byte
 {
     Move = 1,
     Reshape = 2,
+    Spring = 3,
 }
 
 /// <summary>What a player asked for. The only thing that ever travels over the network.</summary>
@@ -25,6 +26,9 @@ public sealed record Command
     /// <summary>Raises or lowers terrain, in decimetres.</summary>
     public static Command Reshape(int player, int x, int z, int radius, int amount) =>
         new() { Kind = CommandKind.Reshape, Player = (byte)player, X = x, Z = z, Radius = radius, Amount = amount };
+
+    public static Command Spring(int player, int x, int z) =>
+        new() { Kind = CommandKind.Spring, Player = (byte)player, X = x, Z = z };
 
     internal void Write(BinaryWriter writer)
     {
