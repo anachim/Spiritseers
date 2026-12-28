@@ -40,13 +40,22 @@ Ogni tappa si chiude solo quando le sue verifiche sono soddisfatte.
 
 Codice usa e getta. Serve a confermare Godot e il pianeta.
 
-- [ ] Attraversare il confine del mondo non mostra salti
-- [ ] Lo zoom passa dal villaggio al pianeta intero senza stacchi né doppioni
-- [ ] Il clic seleziona l'oggetto giusto a ogni zoom, anche vicino all'orizzonte
-- [ ] Un pennello alza e abbassa il terreno in tempo reale
-- [ ] 2.000 unità in movimento restano fluide (obiettivo: 60 fps sul PC di sviluppo)
+- [x] Attraversare il confine del mondo non mostra salti
+- [x] Lo zoom passa dal villaggio al pianeta intero senza stacchi né doppioni
+- [x] Il clic seleziona l'oggetto giusto a ogni zoom, anche vicino all'orizzonte
+- [x] Un pennello alza e abbassa il terreno in tempo reale
+- [x] 2.000 unità in movimento restano fluide (obiettivo: 60 fps sul PC di sviluppo)
 
 Se una verifica fallisce, si ripete la stessa prova in Unity prima di proseguire.
+
+**Esito (28 dicembre 2026): superata, si prosegue con Godot.** Il codice è in `experiments/tappa0`. Misure su
+RTX 4060 Laptop, a 1600x900, con grafica provvisoria.
+
+- Le unità della prova si muovono in linea retta: il costo dei percorsi veri va misurato alla tappa 1.
+- Con un mondo di 512 metri e montagne di 32, i doppioni restano nascosti con circa 5 metri di margine.
+  Montagne più alte richiedono un mondo più grande.
+- Selezionare unità sovrapposte dal pianeta intero può essere ambiguo.
+- La camera va rivista quando ci saranno modelli definitivi.
 
 ### 1. Base della simulazione
 

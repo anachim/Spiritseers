@@ -335,6 +335,10 @@ Mappa delle altezze con valori **interi**, circa un metro per cella.
 | **Ripida** | Impossibile a piedi | No |
 
 - Il mare ha un livello fisso. Un terreno più basso si allaga **solo se è collegato all'acqua**.
+- L'acqua **avanza poco alla volta**, un po' più lenta di una persona: chi viene allagato può scappare o
+  alzare un argine.
+- Una diga asciuga solo dove il terreno si alza. L'acqua rimasta isolata resta come laghetto.
+- Un solo livello d'acqua: niente fiumi che scendono dalle montagne nel prototipo.
 - Se cambia il terreno sotto un edificio, le piccole variazioni non hanno effetto, le medie
   danneggiano, le forti fanno crollare.
 - Le unità scivolano dai pendii troppo ripidi.
