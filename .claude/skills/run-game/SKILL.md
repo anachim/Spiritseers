@@ -26,6 +26,7 @@ text that does not fit.
 | `g1-start`, `g2-marching` | The start, and a group on the move |
 | `g7-preview-*`, `g7-flag*` | Placing buildings and flags, and a flag that was moved |
 | `g8-site`, `g9-village` | Building sites, then the finished village |
+| `g8-preview-ramp`, `g8-ramp-half`, `g8-ramp` | A ramp: planned, half dug, and finished with people on top |
 | `g3-planet`, `g4-waterfall` | The view from afar, and a waterfall |
 | `g6-channel-*`, `g5-brush` | A river along a dug channel, and raised ground |
 

@@ -205,6 +205,43 @@ public partial class Main
             GD.Print($"     after {match.Tick / 20} s: {village.People} people, {village.Stock(Resource.Food)} food, {village.Stock(Resource.Wood)} wood");
             game._match.Speed = 1;
 
+            // A ramp in the nearest wall that shuts off some land.
+            var ramp = match.Rules.Buildings.First(b => b.Digs != null);
+            var area = match.World;
+            int wall = -1, up = -1;
+            for (int ring = 10; ring < 120 && wall < 0; ring++)
+                foreach (int c in area.Square(match.Buildings.All[Player].Cell, ring).Where(c => area.Spacing(c, match.Buildings.All[Player].Cell) == ring))
+                    if (match.CanBuild(Player, ramp, c) && Digging.Plan(area, ramp.Digs!, c) is { Rows: > 8 } way) { (wall, up) = (c, way.Top); break; }
+            var foot = new Vector2(area.XOf(wall), area.ZOf(wall));
+            var along = game._planet.WrapDelta(new Vector2(area.XOf(up), area.ZOf(up)) - foot);
+            game._camera.JumpTo(foot + along / 2, 0.4f, Mathf.Atan2(along.X, -along.Y));
+            await Frames(3);
+            Press(Look.Now.Buildings.First(b => b.Building == ramp.Id).Key);
+            Move(ScreenOf(wall));
+            await Frames(3);
+            await Shot("g8-preview-ramp");
+            await Click(MouseButton.Left, ScreenOf(wall));
+            await Seconds(0.2);
+            var dig = match.Buildings.All[^1];
+            Check("a ramp is placed with the mouse", dig is { IsSite: true, Digging: not null });
+            game._match.Send(Command.Work(Player, Enumerable.Range(0, units.Count).Where(u => units.Owner(u) == Player), area.XOf(dig.Cell), area.ZOf(dig.Cell)));
+            for (int i = 0; i < 6000 && dig.Digging!.Dug * 2 < dig.Digging.Rows; i++) game._match.Tick();
+            game._ground.Refresh();
+            game._scenery.Refresh();
+            await Frames(3);
+            await Shot("g8-ramp-half");
+            for (int i = 0; i < 6000 && !dig.Gone; i++) game._match.Tick();
+            Check("and it gets dug", dig is { Gone: true, Digging: { } done } && done.Dug == done.Rows);
+            game._match.Send(Command.Move(Player, [0], area.XOf(up), area.ZOf(up)));
+            for (int i = 0; i < 1200; i++) game._match.Tick();
+            game._ground.Refresh();
+            game._scenery.Refresh();
+            await Frames(3);
+            await Shot("g8-ramp");
+            Check("people climb it to the top", area.Spacing(area.CellAt(units.Position(0)), up) <= 2);
+            Press(Look.Now.Keys.Home);
+            await Seconds(1.2);
+
             var focus = game._planet.Focus;
             Move(size / 2); Button(MouseButton.Right, size / 2, true);
             for (int i = 1; i <= 10; i++) { Move(size / 2 + new Vector2(i * 12, 0), MouseButtonMask.Right); await Frames(1); }
@@ -227,9 +264,9 @@ public partial class Main
             var top = new Vector2(world.XOf(spring), world.ZOf(spring));
             var sea = Enumerable.Range(0, world.CellCount).Where(world.Water.IsSea)
                 .Select(c => game._planet.WrapDelta(new Vector2(world.XOf(c), world.ZOf(c)) - top)).MinBy(d => d.Length());
-            for (float along = 6; along < sea.Length(); along += 2)
+            for (float far = 6; far < sea.Length(); far += 2)
             {
-                var at = game._planet.Wrap(top + sea.Normalized() * along);
+                var at = game._planet.Wrap(top + sea.Normalized() * far);
                 game._match.Send(Command.Reshape(Player, Mathf.RoundToInt(at.X), Mathf.RoundToInt(at.Y), 5, -20));
             }
             for (int i = 0; i < 1200; i++) game._match.Tick();

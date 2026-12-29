@@ -83,6 +83,12 @@ public static class PlaceholderMesh
                     .Box(new Vector3(1.3f, 1.2f, -1.3f), new Vector3(0.16f, 2.4f, 0.16f), Beam)
                     .Box(new Vector3(0.8f, 2.1f, -1.3f), new Vector3(1f, 0.6f, 0.06f), Colors.White)
                     .Build();
+            case "ramp":
+                // One stake for each cell still to dig.
+                return new Shape()
+                    .Box(new Vector3(0, 0.5f, 0), new Vector3(0.14f, 1f, 0.14f), Beam)
+                    .Box(new Vector3(0, 0.9f, 0), new Vector3(0.3f, 0.26f, 0.3f), Colors.White)
+                    .Build();
             case "field":
                 var field = new Shape();
                 for (int row = -2; row <= 2; row++)

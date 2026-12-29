@@ -289,6 +289,7 @@ public sealed class TextLook
     public required string HintBrush { get; init; }
     public required string HintDemolish { get; init; }
     public required string HintPlace { get; init; }
+    public required string HintDig { get; init; }
     public required string HintPlant { get; init; }
     public required string HintHouse { get; init; }
     public required string HintHouseSet { get; init; }

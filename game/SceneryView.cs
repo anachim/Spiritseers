@@ -84,20 +84,26 @@ public partial class SceneryView : Node3D
         foreach (var (kind, mesh) in _buildings)
         {
             var standing = _match.Buildings.All.Where(b => b.Type == kind && !b.Gone).ToArray();
-            if (mesh.InstanceCount != standing.Length) mesh.InstanceCount = standing.Length;
-            var buffer = new float[standing.Length * 16];
-            for (int i = 0; i < standing.Length; i++)
+            var marks = standing.SelectMany(b => Marks(b).Select(cell => (Building: b, Cell: cell))).ToArray();
+            if (mesh.InstanceCount != marks.Length) mesh.InstanceCount = marks.Length;
+            var buffer = new float[marks.Length * 16];
+            for (int i = 0; i < marks.Length; i++)
             {
-                var b = standing[i];
+                var (b, cell) = marks[i];
                 float progress = _look.SiteWoodShare * (b.Type.Wood == 0 ? 1f : (float)b.Wood / b.Type.Wood) + (1 - _look.SiteWoodShare) * Math.Min(1f, (float)b.Work / Match.TicksPerSecond / b.Type.BuildSeconds);
                 var colour = _look.Tribes[b.Owner % _look.Tribes.Length].Darkened(_look.DamageDarkens * (1 - (float)b.Health / kind.Health));
-                if (b.IsSite) colour = colour.Lerp(_look.Site, _look.SiteBlend);
+                bool rises = b.IsSite && b.Digging == null;
+                if (rises) colour = colour.Lerp(_look.Site, _look.SiteBlend);
                 if (Chosen != null && b.Flag == Chosen) colour = colour.Lerp(_look.Chosen, _look.ChosenBlend);
-                Fill(buffer.AsSpan(i * 16, 16), b.Cell, 1, 0, colour, b.IsSite ? Mathf.Lerp(_look.SiteLowest, 1f, progress) : 1);
+                Fill(buffer.AsSpan(i * 16, 16), cell, 1, 0, colour, rises ? Mathf.Lerp(_look.SiteLowest, 1f, progress) : 1);
             }
-            if (standing.Length > 0) mesh.Buffer = buffer;
+            if (marks.Length > 0) mesh.Buffer = buffer;
         }
     }
+
+    /// <summary>Where the model of a building goes: once in the middle, or on every cell it still has to dig.</summary>
+    private static IEnumerable<int> Marks(Building building) =>
+        building.Digging is { } way ? way.Cells.Skip(way.Dug * (way.Cells.Count / way.Rows)) : [building.Cell];
 
     private void Fill(Span<float> row, int cell, float size, float turn, Color colour, float rise = 1)
     {
@@ -132,12 +138,17 @@ public partial class SceneryView : Node3D
     }
 
     /// <summary>Previews a building under the pointer, green where it can stand and red where it cannot.</summary>
-    public void ShowGhost(BuildingType? kind, int cell = 0)
+    public void ShowGhost(BuildingType? kind, int cell, int player)
     {
         foreach (var (k, node) in _ghostNodes) node.Visible = k == kind;
         if (kind is not { } shown) return;
-        var row = new float[16];
-        Fill(row, cell, 1, 0, _match.Buildings.CanPlace(shown, cell) ? new Color(_look.CanPlace, _look.GhostGlow) : new Color(_look.CannotPlace, _look.GhostGlow));
-        _ghostNodes[shown].Multimesh.Buffer = row;
+        // For something that digs, the whole way it would open.
+        int[] cells = shown.Digs is { } digs && Digging.Plan(_match.World, digs, cell) is { } way ? [.. way.Cells] : [cell];
+        var colour = new Color(_match.CanBuild(player, shown, cell) ? _look.CanPlace : _look.CannotPlace, _look.GhostGlow);
+        var rows = new float[cells.Length * 16];
+        for (int i = 0; i < cells.Length; i++) Fill(rows.AsSpan(i * 16, 16), cells[i], 1, 0, colour);
+        var mesh = _ghostNodes[shown].Multimesh;
+        if (mesh.InstanceCount != cells.Length) mesh.InstanceCount = cells.Length;
+        mesh.Buffer = rows;
     }
 }

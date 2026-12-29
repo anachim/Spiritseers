@@ -111,6 +111,24 @@ internal sealed class Movement
     /// <summary>Closest cell where someone can stand.</summary>
     public int NearestFree(int cell) => _world.IsBlocked(cell) ? NearestShore(cell) : cell;
 
+    /// <summary>Whether any of a player's people can walk to a cell, as far as the routes know this tick.</summary>
+    public bool CanReach(int cell, int player)
+    {
+        int goal = _regions.RegionOf(cell);
+        if (goal < 0) return false;
+        var theirs = new HashSet<int>();
+        for (int unit = 0; unit < _units.Count; unit++)
+            if (_units.Owner(unit) == player) theirs.Add(_regions.RegionOf(_world.CellAt(_units.Position(unit))));
+        var seen = new HashSet<int> { goal };
+        var next = new Queue<int>(seen);
+        while (next.TryDequeue(out int region))
+        {
+            if (theirs.Contains(region)) return true;
+            foreach (int beside in _regions.Links(region)) if (seen.Add(beside)) next.Enqueue(beside);
+        }
+        return false;
+    }
+
     /// <summary>Takes an order. The group sets off as soon as its route is ready.</summary>
     public void Send(List<int> units, int goal)
     {

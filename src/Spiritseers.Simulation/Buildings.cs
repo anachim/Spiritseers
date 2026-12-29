@@ -6,6 +6,12 @@ public sealed class Building
     public required int Owner { get; init; }
     public required int Cell { get; init; }
 
+    /// <summary>All the ground it takes.</summary>
+    public required IReadOnlyList<int> Cells { get; init; }
+
+    /// <summary>The way it digs, if that is what it does.</summary>
+    public Digging? Digging { get; init; }
+
     /// <summary>Height of the ground it was built on. Moving that ground damages it.</summary>
     internal int[] Ground { get; init; } = [];
 
@@ -53,6 +59,9 @@ public sealed class Buildings
 
     public bool CanPlace(BuildingType type, int cell)
     {
+        if (type.Digs is { } digs)
+            return Digging.Plan(_world, digs, cell) is { } way && !_world.IsBlocked(way.Top)
+                && way.Cells.Append(way.Foot).All(c => !_world.IsBlocked(c) && _world.Square(c, 1).All(near => !_byCell.ContainsKey(near)));
         int low = int.MaxValue, high = int.MinValue;
         foreach (int c in _world.Square(cell, type.HalfSize))
         {
@@ -66,6 +75,7 @@ public sealed class Buildings
 
     internal Building Place(BuildingType type, int owner, int cell)
     {
+        if (type.Digs is { } digs) return PlaceDigging(type, owner, Digging.Plan(_world, digs, cell)!);
         bool free = type.FirstIsFree && !_all.Any(b => b.Owner == owner && b.Type == type && !b.Gone);
         var cells = _world.Square(cell, type.HalfSize).ToArray();
         int level = cells.Sum(_world.Height) / cells.Length;
@@ -74,17 +84,36 @@ public sealed class Buildings
             if (!type.Walkable) _world.SetHeight(c, level);
             if (!type.Walkable) _world.SetBuilt(c, true);
         }
-        var building = new Building { Wood = free ? type.Wood : 0, Type = type, Health = type.Health, Owner = owner, Cell = cell, Ground = Array.ConvertAll(cells, c => _world.Height(c)) };
-        foreach (int c in cells) _byCell.Add(c, building);
+        var building = new Building { Wood = free ? type.Wood : 0, Type = type, Health = type.Health, Owner = owner, Cell = cell, Cells = cells, Ground = Array.ConvertAll(cells, c => _world.Height(c)) };
+        return Add(building);
+    }
+
+    private Building PlaceDigging(BuildingType type, int owner, Digging way) =>
+        Add(new Building { Type = type, Health = type.Health, Owner = owner, Cell = way.Foot, Cells = [way.Foot, .. way.Cells], Digging = way });
+
+    private Building Add(Building building)
+    {
+        foreach (int c in building.Cells) _byCell.Add(c, building);
         _all.Add(building);
         return building;
+    }
+
+    /// <summary>Once a second: the ground follows the work, and a finished way is only ground.</summary>
+    internal void Dig()
+    {
+        foreach (var building in _all)
+        {
+            if (building.Gone || building.Digging is not { } way) continue;
+            way.Advance(building.Work, building.Type.BuildTicks);
+            if (building.Done) Remove(building);
+        }
     }
 
     internal void Remove(Building building)
     {
         building.Gone = true;
         Flags.Choose(building, null);
-        foreach (int c in _world.Square(building.Cell, building.Type.HalfSize))
+        foreach (int c in building.Cells)
         {
             _byCell.Remove(c);
             _world.SetBuilt(c, false);
@@ -96,10 +125,10 @@ public sealed class Buildings
     {
         foreach (var building in _all)
         {
-            if (building.Gone) continue;
+            if (building.Gone || building.Digging != null) continue;
             int worst = 0, i = 0;
             bool flooded = false;
-            foreach (int c in _world.Square(building.Cell, building.Type.HalfSize))
+            foreach (int c in building.Cells)
             {
                 worst = Math.Max(worst, Math.Abs(_world.Height(c) - building.Ground[i++]));
                 flooded |= _world.Water.IsDeep(c);

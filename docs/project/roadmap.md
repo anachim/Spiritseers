@@ -67,7 +67,8 @@ timings are in [testing](../tech/testing.md).
 - [x] Direct orders, building sites that call idle people, flags for newborns
 - [x] Births from food brought home, general and specialised stores
 - [x] All values in `data/`, never in the code (the rule is in `CLAUDE.md`)
-- [ ] Ramp and raft
+- [x] Ramp
+- [ ] Raft
 
 One trip carries **1 unit**, so a price is simply the number of trips. Stone can be gathered, but has no use yet:
 towers and walls will need it.

@@ -394,6 +394,7 @@ public sealed class Labour
     private (int Cell, int Reach) Goal(Worker worker) => worker.Chore switch
     {
         Chore.ToDepot or Chore.Fetch => (worker.Store!.Cell, worker.Store.Type.HalfSize + 1),
+        Chore.ToSite or Chore.Build when worker.Place!.Digging is { } way => (way.Front, 1),
         Chore.ToSite or Chore.Build or Chore.ToHome or Chore.Tend => (worker.Place!.Cell, worker.Place.Type.HalfSize + 1),
         _ when worker.Source != null => (worker.Source.Cell, 1),
         // Farmers stand apart inside their field.

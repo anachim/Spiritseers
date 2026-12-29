@@ -31,7 +31,7 @@ Only definitions that are not choices: unit conversions (1 cell = 1024 units, 20
    into ticks in one place.
 5. Add it to the frozen copy in `tests/Spiritseers.Simulation.Tests/data` as well.
 
-New content is described by data. The code asks **what a thing can do** (`RaisesChildren`, `Stores`), never its id.
+New content is described by data. The code asks **what a thing can do** (`RaisesChildren`, `Stores`, `Digs`), never its id.
 
 ## Before calling it done
 

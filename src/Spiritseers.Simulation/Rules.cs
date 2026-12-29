@@ -90,6 +90,14 @@ public sealed class Rules
             In(at, b.BirthSeconds, 0, 100_000);
             In(at, b.Farmers, 0, 100);
             In(at, b.HarvestSeconds, b.Farmers > 0 ? 1 : 0, 100_000);
+            if (b.Digs is { } digs)
+            {
+                In(at, digs.SlopeDecimetres, 1, Movement.SteepestClimbDecimetres);
+                In(at, digs.HalfWidth, 0, 8);
+                In(at, digs.MostRows, 1, 1000);
+                In(at, digs.AimCells, 1, 30);
+                Need(b.Walkable && b.HalfSize == 0 && b.Places == 0 && b.BirthSeconds == 0 && b.Farmers == 0 && b.Stores.Count == 0, at, "something that digs must be walkable, with halfSize 0, and do nothing else");
+            }
             Need(b.BirthFood > 0 == b.BirthSeconds > 0, at, "birthFood and birthSeconds go together");
             Need(b.Farmers == 0 || (b.Walkable && b.HalfSize > 0 && b.BirthSeconds == 0), at, "farmers need a walkable building larger than one cell, without births");
         }
@@ -245,6 +253,9 @@ public sealed class BuildingType
     public required int Farmers { get; init; }
     public required int HarvestSeconds { get; init; }
 
+    /// <summary>What it digs, for something that changes the ground and then is gone. Most buildings have none.</summary>
+    public DigRules? Digs { get; init; }
+
     public bool RaisesChildren => BirthSeconds > 0;
 
     /// <summary>People come out of it, so it can choose a flag.</summary>
@@ -253,6 +264,22 @@ public sealed class BuildingType
     internal int BuildTicks => BuildSeconds * Match.TicksPerSecond;
     internal int BirthTicks => BirthSeconds * Match.TicksPerSecond;
     internal int HarvestTicks => HarvestSeconds * Match.TicksPerSecond;
+}
+
+/// <summary>A way cut into a slope.</summary>
+public sealed class DigRules
+{
+    /// <summary>How much the way climbs at every cell.</summary>
+    public required int SlopeDecimetres { get; init; }
+
+    /// <summary>Cells on each side of the middle one.</summary>
+    public required int HalfWidth { get; init; }
+
+    /// <summary>Longest way that can be dug.</summary>
+    public required int MostRows { get; init; }
+
+    /// <summary>Cells around the click where the slope is looked for.</summary>
+    public required int AimCells { get; init; }
 }
 
 /// <summary>Something to gather.</summary>
