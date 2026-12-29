@@ -9,16 +9,16 @@ These rules are for everyone who works on the project, people and AI assistants 
 | `develop` | Daily work. It can be unstable, but it builds and the tests pass | - | `main`, at a release |
 | `main` | Stable versions, and only merges from `develop` | `develop` | - |
 | `feature/<name>` | One long or risky piece of work, such as `feature/ramp` | `develop` | `develop` |
-| `fix/v<version>` | Urgent fixes to a released version, such as `fix/v0.2` | The tag of that version | `develop`, if still needed |
+| `fix/v<version>` | Urgent fixes to a released version, such as `fix/v0.2` | The tag of that version | Nothing |
 
 - Everything starts from `develop`, the default branch. Small changes can be committed there directly.
 - `main` only receives releases from `develop`: no direct commits and no fixes.
 - `main` is created from `develop` at the first stable release. Until then it does not exist.
 - Feature branches are squashed into `develop` (`git merge --squash`): one feature, one commit. Then the branch is
   deleted.
-- An urgent fix is released from its own branch, which never goes into `main`. If `develop` needs it too, the branch
-  is squashed into `develop`. It stays until the next version reaches `main`, then it is deleted: the tags keep its
-  commits.
+- An urgent fix is quick and minimal, and is released from its own branch, which is never merged anywhere. The proper
+  solution is written separately on `develop`, with care and with a test that reproduces the problem.
+- A `fix/` branch stays until the next version reaches `main`, then it is deleted: the tags keep its commits.
 - `develop` goes into `main` with a merge commit (`git merge --no-ff`), never a squash, and `main` never goes back into
   `develop`.
 - The history of `develop` and `main` is never rewritten once it has been shared.
@@ -28,7 +28,8 @@ These rules are for everyone who works on the project, people and AI assistants 
 A release is made when a stage of [docs/prototype.md](docs/prototype.md) is closed, or when a version is worth
 playing.
 
-1. Every open `fix/` branch is already in `develop`, or is no longer needed there: otherwise the bug comes back.
+1. Every problem patched on a `fix/` branch has its proper solution on `develop`, or no longer exists there: otherwise
+   the bug comes back.
 2. On `develop`, all the tests pass and the automatic test of the game succeeds.
 3. Merge `develop` into `main` with `git merge --no-ff`.
 4. Tag the commit on `main`. During the prototype the version is `v0.<stage>.<fix>`: closing stage 2 gives `v0.2.0`.
