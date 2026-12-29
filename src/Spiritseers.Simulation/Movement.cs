@@ -114,11 +114,19 @@ internal sealed class Movement
     /// <summary>Whether any of a player's people can walk to a cell, as far as the routes know this tick.</summary>
     public bool CanReach(int cell, int player)
     {
-        int goal = _regions.RegionOf(cell);
-        if (goal < 0) return false;
         var theirs = new HashSet<int>();
         for (int unit = 0; unit < _units.Count; unit++)
             if (_units.Owner(unit) == player) theirs.Add(_regions.RegionOf(_world.CellAt(_units.Position(unit))));
+        return Joined(cell, theirs);
+    }
+
+    public bool CanWalk(int unit, int cell) => Joined(cell, [_regions.RegionOf(_world.CellAt(_units.Position(unit)))]);
+
+    /// <summary>Whether a way leads from any of some regions to a cell.</summary>
+    private bool Joined(int cell, HashSet<int> theirs)
+    {
+        int goal = _regions.RegionOf(cell);
+        if (goal < 0) return false;
         var seen = new HashSet<int> { goal };
         var next = new Queue<int>(seen);
         while (next.TryDequeue(out int region))

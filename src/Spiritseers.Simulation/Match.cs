@@ -212,6 +212,7 @@ public sealed class Match
         {
             if (b.Gone || b.Digging is not { } way) continue;
             Add((ulong)(uint)way.Top << 32 | (ulong)(uint)way.Rows << 16 | (uint)way.Dug);
+            Add((ulong)(uint)way.Bottom);
             foreach (int height in way.Before) Add((ulong)(uint)height);
         }
         foreach (var flag in Flags.All) Add((ulong)(uint)flag.Owner << 32 | (uint)flag.Cell);

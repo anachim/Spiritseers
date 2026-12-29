@@ -98,14 +98,14 @@ public sealed class Buildings
         return building;
     }
 
-    /// <summary>Once a second: the ground follows the work, and a finished way is only ground.</summary>
+    /// <summary>Once a second: the ground follows the work. A finished way is only ground, and a broken one is given up.</summary>
     internal void Dig()
     {
         foreach (var building in _all)
         {
             if (building.Gone || building.Digging is not { } way) continue;
             way.Advance(building.Work, building.Type.BuildTicks);
-            if (building.Done) Remove(building);
+            if (building.Done || !way.IsOpen) Remove(building);
         }
     }
 

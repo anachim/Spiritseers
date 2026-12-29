@@ -114,7 +114,12 @@ public sealed class Labour
         for (int unit = 0; unit < _workers.Count; unit++)
         {
             var worker = _workers[unit];
-            if (!_units.IsIdle(unit)) worker.RestUntil = tick + _rules.RestTicks;
+            if (!_units.IsIdle(unit))
+            {
+                // On the long way to a place to dig: the only walk that belongs to a job.
+                if (worker.Place?.Digging != null) continue;
+                worker.RestUntil = tick + _rules.RestTicks;
+            }
             if (tick < worker.RestUntil || _world.IsBlocked(_world.CellAt(_units.Position(unit)))) continue;
             Work(unit, worker, tick);
         }
@@ -222,7 +227,12 @@ public sealed class Labour
             if (_ways <= 0) return;
             _ways--;
             var (goal, reach) = Goal(worker);
-            if (!_movement.Walk(unit, goal, reach)) GiveUp(worker, tick);
+            if (!_movement.Walk(unit, goal, reach))
+            {
+                // Too far for a short trip. Whoever digs takes the same road as any other order, then tries again.
+                if (worker.Place?.Digging != null && worker.Chore == Chore.ToSite && _movement.CanWalk(unit, goal)) _movement.Send([unit], goal);
+                else GiveUp(worker, tick);
+            }
             else worker.NeedsWay = false;
             return;
         }

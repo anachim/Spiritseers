@@ -55,6 +55,8 @@ or deep water.
   drop, under or beside a building, and when it would be too long.
 - It costs only work, so that whoever is shut in without trees can still get out. [?]
 - A site calls idle people like any other. They go up as they dig, and the ground opens row by row.
+- While it is being dug, earth put back on the way is taken away again. If the way is broken, by a hole or by water,
+  the site disappears and another one can be started.
 - Once finished it is only ground: everyone can walk on it, enemies too, and nobody owns it. Stopped halfway, what was
   dug stays.
 

@@ -148,6 +148,42 @@ public class RampTests
     }
 
     [Fact]
+    public void People_go_and_dig_even_very_far_away()
+    {
+        var match = new Match(new MatchSetup(3, 9, 5, 0, true), Make.Rules);
+        var world = match.World;
+        int home = match.Buildings.All[0].Cell;
+        // The first places found at growing distances, up to the other side of the world.
+        foreach (int away in new[] { 90, 150, 220 })
+        {
+            int cell = world.Square(home, away).First(c => world.Spacing(home, c) == away && match.CanBuild(0, Ramp, c));
+            var ramp = Start(match, world.XOf(cell), world.ZOf(cell));
+            match.Step([Command.Work(0, [0, 1, 2, 3, 4], world.XOf(ramp.Cell), world.ZOf(ramp.Cell))]);
+            Finish(match, ramp, 15_000);
+            Assert.Equal(ramp.Digging!.Rows, ramp.Digging.Dug);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, 12, true)]
+    [InlineData(2, 80, true)]
+    [InlineData(2, -40, false)]
+    [InlineData(-1, 40, false)]
+    [InlineData(-1, -40, false)]
+    public void Ground_that_changes_never_leaves_it_stuck(int at, int amount, bool finished)
+    {
+        var match = Settle();
+        var ramp = Start(match, Edge, 0);
+        while (ramp.Digging!.Dug < 3) match.Step([]);
+        match.Step([Command.Reshape(1, Edge + at, 0, 2, amount)]);
+        Finish(match, ramp);
+        Assert.Equal(finished, ramp.Digging.Dug == ramp.Digging.Rows);
+        Assert.All(match.Workers, w => Assert.True(w.IsFree || w.Place!.Gone));
+        match.Run(100);
+        Assert.All(match.Workers, w => Assert.True(w.IsFree));
+    }
+
+    [Fact]
     public void A_match_with_a_ramp_plays_back_and_the_checksum_knows_it()
     {
         ulong Play(int most, Action<Match>? change = null)
@@ -161,7 +197,46 @@ public class RampTests
             return match.Checksum();
         }
         // The same on every computer. Changing the rules changes it on purpose, and then it is updated here.
-        Assert.Equal(2157712376312732592UL, Play(1500));
-        Assert.NotEqual(Play(1500), Play(1500, m => m.Buildings.All[^1].Digging!.Advance(8000, 9000)));
+        Assert.Equal(3097420414326987292UL, Play(1500));
+        Assert.NotEqual(Play(1500), Play(1500, m => m.Buildings.All[^1].Digging!.Dug++));
+        Assert.NotEqual(Play(1500), Play(1500, m => m.Buildings.All[^1].Digging!.Bottom++));
+        Assert.NotEqual(Play(1500), Play(1500, m => m.Buildings.All[^1].Digging!.Before[^1]++));
+    }
+
+    /// <summary>One match through everything that can happen to a ramp, with the state it must reach on every computer.</summary>
+    [Fact]
+    public void Ramps_finished_cancelled_and_broken_give_the_same_result_everywhere()
+    {
+        ulong Play()
+        {
+            var match = new Match(new MatchSetup(3, 9, 5, 0, true), Make.Rules);
+            var world = match.World;
+            int home = match.Buildings.All[0].Cell;
+            Building Begin(int away, bool wait)
+            {
+                int cell = world.Square(home, away).First(c => world.Spacing(home, c) == away && match.CanBuild(0, Ramp, c));
+                var ramp = Start(match, world.XOf(cell), world.ZOf(cell));
+                match.Step([Command.Work(0, [0, 1, 2, 3, 4], world.XOf(ramp.Cell), world.ZOf(ramp.Cell))]);
+                for (int i = 0; wait && i < 8000 && ramp.Digging!.Dug < 2; i++) match.Step([]);
+                return ramp;
+            }
+            // Too far for a short trip, so they take the long road.
+            var finished = Begin(150, false);
+            Finish(match, finished, 15_000);
+            Assert.Equal(finished.Digging!.Rows, finished.Digging.Dug);
+
+            var cancelled = Begin(90, true);
+            Assert.InRange(cancelled.Digging!.Dug, 2, cancelled.Digging.Rows - 1);
+            match.Step([Command.Demolish(0, world.XOf(cancelled.Cell), world.ZOf(cancelled.Cell))]);
+            Assert.True(cancelled.Gone);
+
+            var broken = Begin(60, true);
+            Assert.InRange(broken.Digging!.Dug, 2, broken.Digging.Rows - 1);
+            match.Step([Command.Reshape(1, world.XOf(broken.Cell), world.ZOf(broken.Cell), 1, -40)]);
+            match.Run(40);
+            Assert.True(broken.Gone);
+            return match.Checksum();
+        }
+        Assert.Equal(9923839451894310374UL, Play());
     }
 }

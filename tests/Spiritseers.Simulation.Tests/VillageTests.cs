@@ -465,7 +465,7 @@ public class BusyVillageTests
     /// </summary>
     [Theory]
     [InlineData(1, 9340976346558481130UL)]
-    [InlineData(2, 1270529579262166974UL)]
+    [InlineData(2, 106070693742586265UL)]
     [InlineData(4, 10778182298185691773UL)]
     public void A_busy_village_replays_exactly_and_its_books_always_balance(ulong seed, ulong end)
     {

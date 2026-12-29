@@ -18,13 +18,14 @@ public sealed class Digging
         (_world, _rules, _foot, _dx, _dz, Rows) = (world, rules, foot, towards.X, towards.Z, rows);
         Cells = Enumerable.Range(1, rows).SelectMany(Row).ToArray();
         _before = Cells.Select(c => world.Height(c)).ToArray();
+        Bottom = world.Height(foot);
     }
 
     public int Foot => _foot;
 
     /// <summary>Rows to dig, and how many are finished.</summary>
     public int Rows { get; }
-    public int Dug { get; private set; }
+    public int Dug { get; internal set; }
 
     /// <summary>Everything that gets dug, from the foot to the top.</summary>
     public IReadOnlyList<int> Cells { get; }
@@ -35,7 +36,22 @@ public sealed class Digging
     /// <summary>Where people work: the last row that is finished.</summary>
     internal int Front => Along(Math.Min(Dug, Rows - 1));
 
-    internal IReadOnlyList<int> Before => _before;
+    internal int[] Before => _before;
+
+    /// <summary>Height of the foot when the work began.</summary>
+    internal int Bottom { get; set; }
+
+    /// <summary>Whether people can still walk from the foot to where they dig. The ground may have changed meanwhile.</summary>
+    internal bool IsOpen
+    {
+        get
+        {
+            for (int row = 0; row <= Dug; row++) if (_world.IsBlocked(Along(row))) return false;
+            for (int row = 1; row <= Dug; row++)
+                if (Math.Abs(_world.Height(Along(row)) - _world.Height(Along(row - 1))) > _world.Rules.Movement.SteepestClimbDecimetres) return false;
+            return true;
+        }
+    }
 
     private int Width => _rules.HalfWidth * 2 + 1;
     private int Along(int row, int side = 0) => _world.Index(_world.XOf(_foot) + _dx * row - _dz * side, _world.ZOf(_foot) + _dz * row + _dx * side);
@@ -73,22 +89,24 @@ public sealed class Digging
         return null;
     }
 
-    /// <summary>Lowers the ground as far as the work done allows, one row after the other.</summary>
+    /// <summary>
+    /// Lowers the ground as far as the work done allows, one row after the other. Earth that somebody put back on
+    /// the finished rows is taken away again.
+    /// </summary>
     internal void Advance(int work, int allWork)
     {
-        int bottom = _world.Height(_foot);
         // A row takes as much work as another, so in these units each one is worth the whole work.
         long progress = (long)Math.Min(work, allWork) * Rows;
-        for (int row = Dug; row < Rows && progress > (long)row * allWork; row++)
+        for (int row = 0; row < Rows && progress > (long)row * allWork; row++)
         {
             long share = Math.Min(allWork, progress - (long)row * allWork);
-            int floor = bottom + (row + 1) * _rules.SlopeDecimetres;
+            int floor = Bottom + (row + 1) * _rules.SlopeDecimetres;
             for (int i = row * Width; i < (row + 1) * Width; i++)
             {
                 int target = _before[i] - (int)(Math.Max(0, _before[i] - floor) * share / allWork);
                 if (_world.Height(Cells[i]) > target) _world.SetHeight(Cells[i], target);
             }
-            if (share == allWork) Dug = row + 1;
+            if (share == allWork) Dug = Math.Max(Dug, row + 1);
         }
     }
 }
