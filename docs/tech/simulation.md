@@ -16,7 +16,7 @@ How a match advances, and why it gives the same result on every computer. Code: 
 
 1. commands, in the order received
 2. water
-3. once a second, the check of the ground under the buildings
+3. once a second, the digging and the check of the ground under the buildings
 4. the village: sources grow back, people work, children are born
 5. movement
 
@@ -32,6 +32,7 @@ Whoever changes this order changes every match and every replay.
 | `Units` | Everyone alive, by column. The index is a unit's identity |
 | `Labour`, `Worker` | Carry out the jobs: gather, carry, build, look after a house |
 | `Village`, `Buildings`, `Sources` | Stock, buildings, and what can be gathered |
+| `Digging` | The way a ramp cuts into a slope: where it goes, and how the ground follows the work |
 | `Flags` | Where the people coming out of buildings go |
 | `Rules` | Every value, read from `data/` |
 

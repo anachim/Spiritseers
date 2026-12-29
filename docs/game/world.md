@@ -38,11 +38,29 @@ A height map with **integer** values, about one metre per cell.
 
 Everyone, from the first minute, can:
 
-- **dig a ramp** in any slope (1-2 minutes with 5 workers)
+- **dig a ramp** up a slope (1-2 minutes with 5 workers), as explained below
 - **build a raft**, slow, for the Spiritseer and a few companions
 - farm simple fields, build palisades and towers, train the three military units
 
 Balance test: **a player without visions must still be able to win**, with more effort.
+
+## Ramp [P]
+
+A way cut into a mountain, towards the top. **It is not a bridge**: it only takes ground away, and never crosses a gap
+or deep water.
+
+- It is chosen among the buildings and placed with one click on the slope, or just in front of it. It turns by itself
+  towards the climb, and the preview shows the whole way.
+- It is refused where people could walk up already, where nobody can get to its foot, where it would come out over a
+  drop, under or beside a building, and when it would be too long.
+- It costs only work, so that whoever is shut in without trees can still get out. [?]
+- A site calls idle people like any other. They go up as they dig, and the ground opens row by row.
+- While it is being dug, earth put back on the way is taken away again. If the way is broken, by a hole or by water,
+  the site disappears and another one can be started.
+- Once finished it is only ground: everyone can walk on it, enemies too, and nobody owns it. Stopped halfway, what was
+  dug stays.
+
+## Rites
 
 **Rite of summoning. [?]** At the shrine, with a lot of mana, a spirit is called without reaching it. It is the
 last resort when the enemy guards the places with troops.

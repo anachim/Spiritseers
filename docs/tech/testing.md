@@ -23,6 +23,7 @@ path in the `GODOT` variable.
 | `RulesTests` | Valid data files, clear errors, no values hidden in the code |
 | `WorldTests`, `WaterTests` | Borderless world, slopes, flowing water |
 | `PathTests`, `MovementTests` | Routes, groups, ground that changes |
+| `RampTests` | Where a ramp can be dug, and that it opens a way |
 | `VillageTests` | Jobs, building, births, flags, stocks that always balance, and the same result everywhere for a village |
 
 Tests use their own frozen copy of the data, in `tests/Spiritseers.Simulation.Tests/data`: changing the balance never

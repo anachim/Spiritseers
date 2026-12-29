@@ -93,7 +93,8 @@ public partial class CrowdView : MultiMeshInstance3D
         return screen;
     }
 
-    public void SelectAt(Vector2 screen, int player)
+    /// <summary>Selects who is under the pointer. Returns how many pixels away they are, or the largest number for nobody.</summary>
+    public float SelectAt(Vector2 screen, int player)
     {
         float reach = _look.ClickReach;
         float viewHeight = GetViewport().GetVisibleRect().Size.Y, bestGap = float.MaxValue;
@@ -112,6 +113,7 @@ public partial class CrowdView : MultiMeshInstance3D
         }
         Selected.Clear();
         if (best >= 0) Selected.Add(best);
+        return bestGap;
     }
 
     public void SelectInside(Rect2 area, int player)

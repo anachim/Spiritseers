@@ -51,7 +51,8 @@
     { "building": "depot", "name": "Depot", "key": "B", "description": "Stores everything. The first one is free." },
     { "building": "granary", "name": "Granary", "key": "Y", "description": "Stores food only: put it beside the fields." },
     { "building": "woodshed", "name": "Woodshed", "key": "U", "description": "Stores wood only: put it beside the woods." },
-    { "building": "stoneyard", "name": "Stoneyard", "key": "I", "description": "Stores stone only: put it beside the rocks." }
+    { "building": "stoneyard", "name": "Stoneyard", "key": "I", "description": "Stores stone only: put it beside the rocks." },
+    { "building": "ramp", "name": "Ramp", "key": "M", "description": "Digs a way up a slope too steep to climb. It takes only work." }
   ],
 
   "controls": {
@@ -97,6 +98,7 @@
     "hintBrush": "{0} m brush: click raises, Shift+click lowers",
     "hintDemolish": "Click one of your buildings to demolish it, or a flag to take it away",
     "hintPlace": "Choose where to build",
+    "hintDig": "Point at a slope too steep to climb, where people can get to its foot",
     "hintPlant": "Click to plant a flag: on a resource, field or building site to work there, elsewhere to wait",
     "hintHouse": "Right click a flag or a place: newborns go there",
     "hintHouseSet": "Right click a flag or a place: newborns go there. On the house: they stay here",

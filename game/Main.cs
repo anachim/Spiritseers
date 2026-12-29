@@ -115,7 +115,7 @@ public partial class Main : Node3D
         var texts = Look.Now.Texts;
         if (_brush) return string.Format(texts.HintBrush, _brushRadius);
         if (_demolishing) return texts.HintDemolish;
-        if (_placing != null) return texts.HintPlace;
+        if (_placing != null) return _placing.Digs == null ? texts.HintPlace : texts.HintDig;
         if (_planting) return texts.HintPlant;
         if (_flag != null) return string.Format(texts.HintFlag, _match.Match.Flags.UsersOf(_flag));
         if (_home != null) return _home.Flag == null ? texts.HintHouse : texts.HintHouseSet;
@@ -145,11 +145,11 @@ public partial class Main : Node3D
     }
 
     /// <summary>The player's flag under the pointer. Only its upper half counts: people stand around the foot.</summary>
-    private Flag? FlagUnder(Vector2 screen)
+    private Flag? FlagUnder(Vector2 screen, float within = float.MaxValue)
     {
         float top = _scenery.FlagHeight;
         Flag? best = null;
-        float nearest = float.MaxValue;
+        float nearest = within;
         foreach (var flag in _match.Match.Flags.All)
         {
             if (flag.Owner != Player || OnScreen(flag.Cell, top) is not { } high || OnScreen(flag.Cell, top / 2) is not { } low) continue;
@@ -175,7 +175,7 @@ public partial class Main : Node3D
             }
         }
         _scenery.ShowGhostFlag(_planting && CellUnder(_mouse) is { } aim ? Target(aim) : null);
-        _scenery.ShowGhost(_placing, _placing != null && CellUnder(_mouse) is { } spot ? spot : 0);
+        _scenery.ShowGhost(_placing, _placing != null && CellUnder(_mouse) is { } spot ? spot : 0, Player);
         _crowd.Draw(dt);
 
         if (_home is { Gone: true }) _home = null;
@@ -269,11 +269,10 @@ public partial class Main : Node3D
                     _crowd.SelectInside(new Rect2(_leftStart, button.Position - _leftStart).Abs(), Player);
                 else
                 {
-                    // People first: they gather around flags.
-                    _crowd.SelectAt(button.Position, Player);
-                    if (_crowd.Selected.Count > 0) break;
-                    _flag = FlagUnder(button.Position);
-                    if (_flag == null && CellUnder(button.Position) is { } cell
+                    // People gather around flags: whichever is closer to the pointer is taken.
+                    _flag = FlagUnder(button.Position, _crowd.SelectAt(button.Position, Player));
+                    if (_flag != null) _crowd.Selected.Clear();
+                    if (_flag == null && _crowd.Selected.Count == 0 && CellUnder(button.Position) is { } cell
                         && _match.Match.Buildings.At(cell) is { Type.SendsPeople: true } home && home.Owner == Player) _home = home;
                 }
                 break;
@@ -311,7 +310,7 @@ public partial class Main : Node3D
             _match.Send(Command.PlantFlag(Player, match.World.XOf(spot), match.World.ZOf(spot)));
             if (!button.ShiftPressed) SetMode(null, false);
         }
-        else if (_placing is { } kind && match.Buildings.CanPlace(kind, cell))
+        else if (_placing is { } kind && match.CanBuild(Player, kind, cell))
         {
             _match.Send(Command.Build(Player, kind, x, z));
             // Shift keeps placing the same building.

@@ -464,9 +464,9 @@ public class BusyVillageTests
     /// Changing the rules of the village changes it on purpose, and then it is updated here.
     /// </summary>
     [Theory]
-    [InlineData(1, 15676428540598456572UL)]
-    [InlineData(2, 16645769710338680734UL)]
-    [InlineData(4, 15004122390945942607UL)]
+    [InlineData(1, 9340976346558481130UL)]
+    [InlineData(2, 106070693742586265UL)]
+    [InlineData(4, 10778182298185691773UL)]
     public void A_busy_village_replays_exactly_and_its_books_always_balance(ulong seed, ulong end)
     {
         int chosen = 0, left = 0, merged = 0, moved = 0, bornWithFlag = 0;

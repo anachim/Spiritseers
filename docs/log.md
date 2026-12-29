@@ -67,3 +67,8 @@ it. See [skills and agents](tech/assistants.md).
 Each house had its own hidden destination, so moving the work of ten houses took ten orders. Now many houses share a
 flag, and soldiers will use them too. The wiki said "No banners", which was a wrong summary: banners in the style of
 Kainga were only not useful at that moment. See [control](game/control.md).
+
+## [2026-12-30] decision | A ramp is dug, not built
+
+It cuts a way into the mountain and never works as a bridge, so the raft keeps its purpose. It is placed like any other
+building, with one click. See [world](game/world.md).

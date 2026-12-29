@@ -46,5 +46,14 @@
     "places": 0, "birthFood": 0, "birthSeconds": 0,
     "stores": ["stone"],
     "farmers": 0, "harvestSeconds": 0
+  },
+  {
+    "id": "ramp",
+    "halfSize": 0, "walkable": true, "health": 100,
+    "wood": 0, "buildSeconds": 450, "firstIsFree": false,
+    "places": 0, "birthFood": 0, "birthSeconds": 0,
+    "stores": [],
+    "farmers": 0, "harvestSeconds": 0,
+    "digs": { "slopeDecimetres": 7, "halfWidth": 1, "mostRows": 48, "aimCells": 6 }
   }
 ]

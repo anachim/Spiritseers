@@ -89,12 +89,20 @@ public sealed class Match
             }
         }
         World.Water.Step();
-        if (_labour != null && Tick % TicksPerSecond == 0) Buildings.CheckGround();
+        if (_labour != null && Tick % TicksPerSecond == 0)
+        {
+            Buildings.Dig();
+            Buildings.CheckGround();
+        }
         ApplyGround();
         if (_labour != null) Live(_labour);
         _movement.Step(Tick);
         Tick++;
     }
+
+    /// <summary>Whether there is room for a building, and whoever has to dig can get there.</summary>
+    public bool CanBuild(int player, BuildingType type, int cell) => Buildings.CanPlace(type, cell)
+        && (type.Digs is not { } digs || _movement.CanReach(Digging.Plan(World, digs, cell)!.Foot, player));
 
     private List<int> OwnUnits(Command command) => command.Units
         .Where(u => u >= 0 && u < Units.Count && Units.Owner(u) == command.Player)
@@ -108,7 +116,7 @@ public sealed class Match
             case CommandKind.Work:
                 labour.Assign(OwnUnits(command), cell);
                 break;
-            case CommandKind.Build when command.Choice < Rules.Buildings.Count && Buildings.CanPlace(Rules.Buildings[command.Choice], cell):
+            case CommandKind.Build when command.Choice < Rules.Buildings.Count && CanBuild(command.Player, Rules.Buildings[command.Choice], cell):
                 Buildings.Place(Rules.Buildings[command.Choice], command.Player, cell);
                 ApplyGround();
                 break;
@@ -199,6 +207,13 @@ public sealed class Match
             Add((ulong)(uint)b.AvoidUntil << 32 | (uint)b.Owner);
             Add((ulong)(uint)b.Health);
             Add((ulong)(uint)b.Food << 32 | (uint)(b.Flag?.Cell ?? -1));
+        }
+        foreach (var b in Buildings.All)
+        {
+            if (b.Gone || b.Digging is not { } way) continue;
+            Add((ulong)(uint)way.Top << 32 | (ulong)(uint)way.Rows << 16 | (uint)way.Dug);
+            Add((ulong)(uint)way.Bottom);
+            foreach (int height in way.Before) Add((ulong)(uint)height);
         }
         foreach (var flag in Flags.All) Add((ulong)(uint)flag.Owner << 32 | (uint)flag.Cell);
         foreach (var village in _villages)
