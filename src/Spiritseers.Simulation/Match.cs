@@ -52,6 +52,7 @@ public sealed class Match
     public Units Units { get; } = new();
     public Sources Sources { get; }
     public Buildings Buildings { get; }
+    public Flags Flags => Buildings.Flags;
 
     /// <summary>One per player, or none when the match is only terrain and units.</summary>
     public IReadOnlyList<Village> Villages => _villages;
@@ -118,8 +119,15 @@ public sealed class Match
                 Buildings.Remove(building);
                 ApplyGround();
                 break;
-            case CommandKind.Rally when Buildings.At(cell) is { Type.RaisesChildren: true } home && home.Owner == command.Player && command.Amount < World.CellCount:
-                home.Rally = Math.Max(-1, command.Amount);
+            case CommandKind.ChooseFlag when Buildings.At(cell) is { Type.SendsPeople: true } home && home.Owner == command.Player && command.Amount < World.CellCount:
+                Flags.Choose(home, command.Amount < 0 ? null : Flags.Plant(command.Amount, command.Player));
+                break;
+            case CommandKind.PlantFlag:
+                Flags.Plant(cell, command.Player);
+                break;
+            case CommandKind.MoveFlag when Flags.At(cell, command.Player) is { } flag && command.Amount < World.CellCount:
+                if (command.Amount < 0) Flags.Remove(flag);
+                else Flags.Move(flag, command.Amount);
                 break;
         }
     }
@@ -128,18 +136,18 @@ public sealed class Match
     {
         Sources.Grow(Tick);
         labour.Step(Tick);
-        var born = new List<(int Unit, int Rally)>();
+        var born = new List<(int Unit, Flag? Flag)>();
         foreach (var house in labour.Births)
         {
             int door = _movement.NearestFree(house.Cell);
-            if (door >= 0) born.Add((Units.Add(house.Owner, World.CentreOf(door)), house.Rally));
+            if (door >= 0) born.Add((Units.Add(house.Owner, World.CentreOf(door)), house.Flag));
         }
         if (born.Count > 0) labour.AddNewcomers();
-        foreach (var (unit, rally) in born)
+        foreach (var (unit, flag) in born)
         {
-            if (rally < 0) continue;
-            if (labour.JobAt(rally, Units.Owner(unit)) != Job.None) labour.Assign([unit], rally);
-            else _movement.Send([unit], rally);
+            if (flag == null) continue;
+            if (labour.JobAt(flag.Cell, flag.Owner) != Job.None) labour.Assign([unit], flag.Cell);
+            else _movement.Send([unit], flag.Cell);
         }
     }
 
@@ -190,8 +198,9 @@ public sealed class Match
             Add((ulong)(uint)b.Birth << 32 | (ulong)(uint)b.Wood << 16 | (ulong)(uint)b.Users << 1 | (b.Gone ? 1u : 0u));
             Add((ulong)(uint)b.AvoidUntil << 32 | (uint)b.Owner);
             Add((ulong)(uint)b.Health);
-            Add((ulong)(uint)b.Food << 32 | (uint)b.Rally);
+            Add((ulong)(uint)b.Food << 32 | (uint)(b.Flag?.Cell ?? -1));
         }
+        foreach (var flag in Flags.All) Add((ulong)(uint)flag.Owner << 32 | (uint)flag.Cell);
         foreach (var village in _villages)
         foreach (var resource in Enum.GetValues<Resource>())
             Add((ulong)(uint)village.Stock(resource));

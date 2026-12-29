@@ -61,3 +61,9 @@ On [GitHub](https://github.com/anachim/Spiritseers), with `develop` and `main` p
 
 The checks done by hand become skills, and two agents look at finished work without knowing the opinion of whoever did
 it. See [skills and agents](tech/assistants.md).
+
+## [2026-12-29] decision | Flags that buildings choose
+
+Each house had its own hidden destination, so moving the work of ten houses took ten orders. Now many houses share a
+flag, and soldiers will use them too. The wiki said "No banners", which was too broad: what had been ruled out is a
+system like the one of Kainga, where people are commanded through banners. See [control](game/control.md).

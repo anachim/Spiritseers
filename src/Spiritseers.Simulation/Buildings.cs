@@ -24,8 +24,8 @@ public sealed class Building
     /// <summary>Ticks spent at home since the food arrived.</summary>
     public int Birth { get; internal set; }
 
-    /// <summary>Where people born here go, to work if there is something to do. Minus one when they stay.</summary>
-    public int Rally { get; internal set; } = -1;
+    /// <summary>Where the people who come out go. Without one they stay near.</summary>
+    public Flag? Flag { get; internal set; }
 
     public bool Done => !Gone && Work >= Type.BuildTicks;
     public bool IsSite => !Gone && Work < Type.BuildTicks;
@@ -40,7 +40,13 @@ public sealed class Buildings
     private readonly List<Building> _all = [];
     private readonly Dictionary<int, Building> _byCell = [];
 
-    internal Buildings(World world, Sources sources, VillageRules rules) => (_world, _sources, _rules) = (world, sources, rules);
+    internal Buildings(World world, Sources sources, VillageRules rules)
+    {
+        (_world, _sources, _rules) = (world, sources, rules);
+        Flags = new Flags(_all);
+    }
+
+    public Flags Flags { get; }
 
     public IReadOnlyList<Building> All => _all;
     public Building? At(int cell) => _byCell.GetValueOrDefault(cell);
@@ -77,6 +83,7 @@ public sealed class Buildings
     internal void Remove(Building building)
     {
         building.Gone = true;
+        Flags.Choose(building, null);
         foreach (int c in _world.Square(building.Cell, building.Type.HalfSize))
         {
             _byCell.Remove(c);

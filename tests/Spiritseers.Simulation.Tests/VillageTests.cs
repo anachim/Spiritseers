@@ -150,12 +150,102 @@ public class VillageTests
         var house = Build(match, "house");
         RunUntil(match, 3000, () => house.Done);
         var world = match.World;
-        var commands = new[] { Command.Rally(0, world.XOf(house.Cell), world.ZOf(house.Cell), Tree(match).Cell) };
-        match.Step(commands);
+        match.Step([Command.ChooseFlag(0, world.XOf(house.Cell), world.ZOf(house.Cell), Tree(match).Cell)]);
         RunUntil(match, 6000, () => match.UnitsOf(0).Length >= 7);
         match.Run(20);
         foreach (int unit in match.UnitsOf(0).Skip(5)) Assert.Equal(Job.Wood, match.Workers[unit].Job);
         Assert.DoesNotContain(match.UnitsOf(0).Take(5), u => match.Workers[u].Job == Job.Wood);
+    }
+
+    [Fact]
+    public void Newborns_walk_to_a_flag_on_free_ground_and_wait_there()
+    {
+        var match = Settle();
+        var house = Build(match, "house");
+        RunUntil(match, 3000, () => house.Done);
+        int far = FreeGround(match, 15);
+        Choose(match, house, far);
+        RunUntil(match, 6000, () => match.UnitsOf(0).Length >= 6);
+        int newborn = match.UnitsOf(0)[5];
+        RunUntil(match, 1000, () => match.World.Spacing(match.World.CellAt(match.Units.Position(newborn)), far) <= 1);
+        Assert.True(match.Workers[newborn].IsFree);
+    }
+
+    [Fact]
+    public void Many_houses_share_a_flag_and_follow_it()
+    {
+        var match = Settle();
+        var (first, second) = (Build(match, "house"), Build(match, "house"));
+        var world = match.World;
+        int here = FreeGround(match, 12), there = FreeGround(match, 15);
+        match.Step([Command.PlantFlag(0, world.XOf(here), world.ZOf(here))]);
+        var flag = Assert.Single(match.Flags.All);
+        Assert.Equal(0, match.Flags.UsersOf(flag));
+        Choose(match, first, here);
+        Choose(match, second, here);
+        Assert.Equal(2, match.Flags.UsersOf(Assert.Single(match.Flags.All)));
+
+        match.Step([Command.MoveFlag(0, world.XOf(here), world.ZOf(here), there)]);
+        Assert.Equal(there, first.Flag!.Cell);
+        Assert.Same(first.Flag, second.Flag);
+
+        // Moved on top of another one, they become one.
+        Choose(match, second, here);
+        match.Step([Command.MoveFlag(0, world.XOf(there), world.ZOf(there), here)]);
+        Assert.Same(second.Flag, first.Flag);
+        Assert.Equal(here, Assert.Single(match.Flags.All).Cell);
+    }
+
+    [Fact]
+    public void A_flag_goes_away_with_the_last_building_that_chose_it()
+    {
+        var match = Settle();
+        var (first, second) = (Build(match, "house"), Build(match, "house"));
+        var world = match.World;
+        int here = FreeGround(match, 12);
+        Choose(match, first, here);
+        Choose(match, second, here);
+        Choose(match, first, -1);
+        Assert.Null(first.Flag);
+        Assert.Single(match.Flags.All);
+        match.Step([Command.Demolish(0, world.XOf(second.Cell), world.ZOf(second.Cell))]);
+        Assert.Empty(match.Flags.All);
+
+        // Taken away by the player, its buildings keep their people near.
+        Choose(match, first, here);
+        match.Step([Command.MoveFlag(0, world.XOf(here), world.ZOf(here), -1)]);
+        Assert.Null(first.Flag);
+        Assert.Empty(match.Flags.All);
+    }
+
+    [Fact]
+    public void Flags_of_others_and_places_out_of_the_world_are_left_alone()
+    {
+        var match = Settle();
+        var house = Build(match, "house");
+        var world = match.World;
+        int here = FreeGround(match, 12), there = FreeGround(match, 15);
+        Choose(match, house, here);
+        var (x, z) = (world.XOf(here), world.ZOf(here));
+        match.Step([Command.MoveFlag(1, x, z, there), Command.MoveFlag(1, x, z, -1), Command.MoveFlag(0, x, z, world.CellCount),
+            Command.ChooseFlag(1, world.XOf(house.Cell), world.ZOf(house.Cell), there), Command.ChooseFlag(0, world.XOf(house.Cell), world.ZOf(house.Cell), world.CellCount),
+            Command.ChooseFlag(0, 0, 0, there), Command.PlantFlag(200, x, z)]);
+        Assert.Equal(here, house.Flag!.Cell);
+        Assert.Same(house.Flag, Assert.Single(match.Flags.All));
+
+        // Each player has their own on the same cell.
+        match.Step([Command.PlantFlag(1, x, z)]);
+        Assert.Equal(2, match.Flags.All.Count);
+    }
+
+    private static void Choose(Match match, Building building, int target) =>
+        match.Step([Command.ChooseFlag(building.Owner, match.World.XOf(building.Cell), match.World.ZOf(building.Cell), target)]);
+
+    /// <summary>A cell where there is nothing to do, that far from the first depot.</summary>
+    private static int FreeGround(Match match, int away)
+    {
+        var (x, z) = Room(match, "house", away);
+        return match.World.Index(x, z);
     }
 
     [Fact]
@@ -369,11 +459,15 @@ public class BusyVillageTests
 {
     private static Match Settle(int units, ulong seed) => new(new MatchSetup(seed, 7, units, 0, true), Make.Rules);
 
+    /// <summary>
+    /// The last number is the state at the end: it must be the same on every computer and build.
+    /// Changing the rules of the village changes it on purpose, and then it is updated here.
+    /// </summary>
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void A_busy_village_replays_exactly_and_its_books_always_balance(ulong seed)
+    [InlineData(1, 17621867987830764953UL)]
+    [InlineData(2, 14093188948334995259UL)]
+    [InlineData(3, 10976501721567037331UL)]
+    public void A_busy_village_replays_exactly_and_its_books_always_balance(ulong seed, ulong end)
     {
         ulong[] Play()
         {
@@ -387,7 +481,13 @@ public class BusyVillageTests
                 if (player == 1) { x += 64; z += 64; }
                 if (random.Next(20) == 0) commands.Add(Command.Build(player, match.Rules.Buildings[random.Next(match.Rules.Buildings.Count)], x, z));
                 if (random.Next(150) == 0) commands.Add(Command.Demolish(player, x, z));
-                if (random.Next(40) == 0) commands.Add(Command.Rally(player, x, z, match.Sources.All[random.Next(match.Sources.All.Count)].Cell));
+                if (random.Next(40) == 0) commands.Add(Command.ChooseFlag(player, x, z, match.Sources.All[random.Next(match.Sources.All.Count)].Cell));
+                if (random.Next(100) == 0) commands.Add(Command.PlantFlag(player, x, z));
+                if (random.Next(100) == 0 && match.Flags.All.Count > 0)
+                {
+                    var flag = match.Flags.All[random.Next(match.Flags.All.Count)];
+                    commands.Add(Command.MoveFlag(flag.Owner, match.World.XOf(flag.Cell), match.World.ZOf(flag.Cell), random.Next(match.World.CellCount + 200) - 200));
+                }
                 if (random.Next(30) == 0)
                 {
                     int cell = match.Sources.All[random.Next(match.Sources.All.Count)].Cell;
@@ -400,7 +500,9 @@ public class BusyVillageTests
             }
             return sums;
         }
-        Assert.Equal(Play(), Play());
+        var sums = Play();
+        Assert.Equal(sums, Play());
+        Assert.Equal(end, sums[^1]);
     }
 
     private static void CheckBooks(Match match)
@@ -415,7 +517,9 @@ public class BusyVillageTests
             Assert.Equal(match.Workers.Count(w => w.Place == building), building.Users);
             Assert.InRange(building.Wood, 0, building.Type.Wood);
             Assert.InRange(building.Food, 0, building.Type.BirthFood);
+            Assert.True(building.Flag == null || (!building.Gone && match.Flags.At(building.Flag.Cell, building.Owner) == building.Flag));
         }
+        Assert.Distinct(match.Flags.All.Select(f => (f.Owner, f.Cell)));
         // Taking a house down can leave people without a place, but nobody is born beyond the places.
         Assert.Equal(match.Units.Count, match.Workers.Count);
         Assert.All(match.Villages, v => Assert.All(Enum.GetValues<Resource>(), r => Assert.True(v.Stock(r) >= 0)));

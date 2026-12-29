@@ -246,6 +246,9 @@ public sealed class BuildingType
     public required int HarvestSeconds { get; init; }
 
     public bool RaisesChildren => BirthSeconds > 0;
+
+    /// <summary>People come out of it, so it can choose a flag.</summary>
+    public bool SendsPeople => RaisesChildren;
     public bool IsFarmed => Farmers > 0;
     internal int BuildTicks => BuildSeconds * Match.TicksPerSecond;
     internal int BirthTicks => BirthSeconds * Match.TicksPerSecond;

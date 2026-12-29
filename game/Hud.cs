@@ -16,11 +16,11 @@ public partial class Hud : CanvasLayer
     private BuildingLook[] _menu = [];
     private readonly Label[] _stocks = new Label[Look.Now.Resources.Length];
     private Button[] _buildButtons = [];
-    private Button _demolish = null!, _free = null!;
+    private Button _demolish = null!, _flag = null!, _free = null!;
     private Label _people = null!, _alert = null!, _hint = null!, _status = null!, _help = null!;
 
     public event Action<BuildingType>? BuildChosen;
-    public event Action? DemolishChosen, FreeChosen;
+    public event Action? DemolishChosen, FlagChosen, FreeChosen;
 
     public void Setup(Rules rules)
     {
@@ -52,6 +52,10 @@ public partial class Hud : CanvasLayer
             if (type.IsFarmed) facts.Add(string.Format(_texts.BuildFarmers, type.Farmers));
             _buildButtons[i].TooltipText = $"{entry.Name} [{entry.Key}]: {string.Join(", ", facts)}\n{entry.Description}";
         }
+        _flag = AddButton(bottom, _texts.Flag, () => FlagChosen?.Invoke());
+        _flag.Name = "Flag";
+        _flag.ToggleMode = true;
+        _flag.TooltipText = $"{_texts.FlagTip} [{keys.Flag}]";
         _demolish = AddButton(bottom, _texts.Demolish, () => DemolishChosen?.Invoke());
         _demolish.ToggleMode = true;
         _demolish.TooltipText = $"{string.Format(_texts.DemolishTip, rules.Village.DemolishReturnPercent)} [{keys.Demolish}]";
@@ -65,7 +69,7 @@ public partial class Hud : CanvasLayer
 
     public void ToggleHelp() => _help.Visible = _status.Visible = !_help.Visible;
 
-    public void Refresh(Match match, int player, string status, string hint, BuildingType? placing, bool demolishing)
+    public void Refresh(Match match, int player, string status, string hint, BuildingType? placing, bool demolishing, bool planting)
     {
         var village = match.Villages[player];
         _people.Text = string.Format(_texts.People, village.People, village.Places);
@@ -75,6 +79,7 @@ public partial class Hud : CanvasLayer
         _hint.Text = hint;
         for (int i = 0; i < _menu.Length; i++) _buildButtons[i].SetPressedNoSignal(placing?.Id == _menu[i].Building);
         _demolish.SetPressedNoSignal(demolishing);
+        _flag.SetPressedNoSignal(planting);
         _status.Text = status;
     }
 
