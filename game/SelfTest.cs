@@ -164,6 +164,30 @@ public partial class Main
             await Click(MouseButton.Left, Cloth(here));
             await Seconds(0.2);
             Check("a flag is taken away by demolishing it", two && match.Flags.All.Count == 1);
+
+            // People waiting at a flag can still be selected one by one, from any distance.
+            await Push(Find("Free"));
+            int[] waitingThere = [.. game._crowd.Selected];
+            await Click(MouseButton.Right, Cloth(there));
+            for (int i = 0; i < 160; i++) game._match.Tick();
+            var (spotNow, zoomNow) = (game._planet.Focus, game._camera.Zoom);
+            var flagAt = new Vector2(match.World.XOf(there), match.World.ZOf(there));
+            bool each = waitingThere.Length > 0;
+            foreach (float far in new[] { zoomNow, 0.5f, 0.7f })
+            {
+                game._camera.JumpTo(flagAt, far);
+                await Frames(3);
+                foreach (int unit in waitingThere)
+                {
+                    await Click(MouseButton.Left, game._crowd.OnScreen(unit, everywhere)!.Value);
+                    each &= game._flag == null && game._crowd.Selected.Count == 1;
+                }
+                await Shot($"g7-flag-people-{Mathf.RoundToInt(far * 100)}");
+            }
+            Check("a flag does not take the clicks meant for the people around it", each);
+            game._camera.JumpTo(spotNow, zoomNow);
+            await Frames(3);
+
             await Click(MouseButton.Left, Cloth(there));
             await Click(MouseButton.Right, ScreenOf(wood));
             await Seconds(0.5);

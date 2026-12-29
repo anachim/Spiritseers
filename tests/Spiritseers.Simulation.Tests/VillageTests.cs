@@ -464,36 +464,76 @@ public class BusyVillageTests
     /// Changing the rules of the village changes it on purpose, and then it is updated here.
     /// </summary>
     [Theory]
-    [InlineData(1, 17621867987830764953UL)]
-    [InlineData(2, 14093188948334995259UL)]
-    [InlineData(3, 10976501721567037331UL)]
+    [InlineData(1, 15676428540598456572UL)]
+    [InlineData(2, 16645769710338680734UL)]
+    [InlineData(4, 15004122390945942607UL)]
     public void A_busy_village_replays_exactly_and_its_books_always_balance(ulong seed, ulong end)
     {
+        int chosen = 0, left = 0, merged = 0, moved = 0, bornWithFlag = 0;
         ulong[] Play()
         {
-            var match = Settle(20, seed);
+            var match = Settle(10, seed);
+            // Enough to build houses and have children in a short match.
+            foreach (var village in match.Villages) { village.Add(Resource.Food, 200); village.Add(Resource.Wood, 200); }
             var random = new DeterministicRandom(seed);
             var sums = new ulong[250];
             for (int i = 0; i < 2500; i++)
             {
-                var commands = Make.RandomCommands(random, match);
+                // Quiet at first, or the ground would bring the houses down before anyone is born.
+                var commands = i < 1200 ? [] : Make.RandomCommands(random, match);
+                if (i % 50 == 0 && i < 200)
+                    for (int owner = 0; owner < 2; owner++)
+                    {
+                        var house = match.Rules.Building("house");
+                        int spot = match.World.Square(match.Buildings.All[owner].Cell, 12).First(c => match.Buildings.CanPlace(house, c));
+                        commands.Add(Command.Build(owner, house, match.World.XOf(spot), match.World.ZOf(spot)));
+                    }
                 int x = random.Next(40) - 20, z = random.Next(40) - 20, player = random.Next(2);
                 if (player == 1) { x += 64; z += 64; }
                 if (random.Next(20) == 0) commands.Add(Command.Build(player, match.Rules.Buildings[random.Next(match.Rules.Buildings.Count)], x, z));
                 if (random.Next(150) == 0) commands.Add(Command.Demolish(player, x, z));
-                if (random.Next(40) == 0) commands.Add(Command.ChooseFlag(player, x, z, match.Sources.All[random.Next(match.Sources.All.Count)].Cell));
-                if (random.Next(100) == 0) commands.Add(Command.PlantFlag(player, x, z));
-                if (random.Next(100) == 0 && match.Flags.All.Count > 0)
+                var homes = match.Buildings.All.Where(h => !h.Gone && h.Owner == player && h.Type.SendsPeople).ToList();
+                var flags = match.Flags.All.Where(f => f.Owner == player).ToList();
+                int target = random.Next(3) switch
                 {
-                    var flag = match.Flags.All[random.Next(match.Flags.All.Count)];
-                    commands.Add(Command.MoveFlag(flag.Owner, match.World.XOf(flag.Cell), match.World.ZOf(flag.Cell), random.Next(match.World.CellCount + 200) - 200));
+                    0 => match.Sources.All[random.Next(match.Sources.All.Count)].Cell,
+                    1 when flags.Count > 0 => flags[random.Next(flags.Count)].Cell,
+                    _ => random.Next(match.World.CellCount + 1000) - 1000,
+                };
+                if (random.Next(20) == 0 && homes.Count > 0)
+                {
+                    var home = homes[random.Next(homes.Count)];
+                    commands.Add(Command.ChooseFlag(player, match.World.XOf(home.Cell), match.World.ZOf(home.Cell), target));
+                }
+                if (random.Next(300) == 0 && homes.Count > 0)
+                {
+                    var home = homes[random.Next(homes.Count)];
+                    commands.Add(Command.Demolish(player, match.World.XOf(home.Cell), match.World.ZOf(home.Cell)));
+                }
+                if (random.Next(100) == 0) commands.Add(Command.PlantFlag(player, x, z));
+                if (random.Next(20) == 0 && flags.Count > 0)
+                {
+                    var flag = flags[random.Next(flags.Count)];
+                    commands.Add(Command.MoveFlag(player, match.World.XOf(flag.Cell), match.World.ZOf(flag.Cell), target));
                 }
                 if (random.Next(30) == 0)
                 {
                     int cell = match.Sources.All[random.Next(match.Sources.All.Count)].Cell;
                     commands.Add(Command.Work(player, match.UnitsOf(player).Take(4), match.World.XOf(cell), match.World.ZOf(cell)));
                 }
+                var before = match.Buildings.All.Select(h => (h.Flag, h.Flag?.Cell, h.Birth)).ToList();
+                int people = match.Units.Count;
                 match.Step(commands);
+                for (int h = 0; h < before.Count; h++)
+                {
+                    var (old, cell, birth) = before[h];
+                    var now = match.Buildings.All[h].Flag;
+                    if (now != null && now != old) chosen++;
+                    if (now != null && now == old && now.Cell != cell) moved++;
+                    if (old != null && now != old && !match.Flags.All.Contains(old)) left++;
+                    if (old != null && now != null && now != old && commands.Any(c => c.Kind == CommandKind.MoveFlag && c.Amount == now.Cell)) merged++;
+                    if (match.Units.Count > people && now != null && birth > 0 && match.Buildings.All[h].Birth == 0) bornWithFlag++;
+                }
                 // A difference never heals, so looking now and then still finds it.
                 if (i % 10 == 9) sums[i / 10] = match.Checksum();
                 if (i % 50 == 0) CheckBooks(match);
@@ -502,6 +542,8 @@ public class BusyVillageTests
         }
         var sums = Play();
         Assert.Equal(sums, Play());
+        // Otherwise the comparison would say nothing about them.
+        Assert.All([chosen, left, merged, moved, bornWithFlag], times => Assert.NotEqual(0, times));
         Assert.Equal(end, sums[^1]);
     }
 

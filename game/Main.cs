@@ -149,12 +149,13 @@ public partial class Main : Node3D
     {
         float top = _scenery.FlagHeight;
         Flag? best = null;
-        float nearest = _controls.FlagReach;
+        float nearest = float.MaxValue;
         foreach (var flag in _match.Match.Flags.All)
         {
             if (flag.Owner != Player || OnScreen(flag.Cell, top) is not { } high || OnScreen(flag.Cell, top / 2) is not { } low) continue;
             float gap = Geometry2D.GetClosestPointToSegment(screen, low, high).DistanceTo(screen);
-            if (gap < nearest) (best, nearest) = (flag, gap);
+            // From afar the reach shrinks with the flag, or it would cover everything around it.
+            if (gap < Math.Min(_controls.FlagReach, low.DistanceTo(high)) && gap < nearest) (best, nearest) = (flag, gap);
         }
         return best;
     }
@@ -266,15 +267,13 @@ public partial class Main : Node3D
                 (_home, _flag) = (null, null);
                 if (button.Position.DistanceTo(_leftStart) > _controls.ClickSlack)
                     _crowd.SelectInside(new Rect2(_leftStart, button.Position - _leftStart).Abs(), Player);
-                else if (FlagUnder(button.Position) is { } flag)
-                {
-                    _crowd.Selected.Clear();
-                    _flag = flag;
-                }
                 else
                 {
+                    // People first: they gather around flags.
                     _crowd.SelectAt(button.Position, Player);
-                    if (_crowd.Selected.Count == 0 && CellUnder(button.Position) is { } cell
+                    if (_crowd.Selected.Count > 0) break;
+                    _flag = FlagUnder(button.Position);
+                    if (_flag == null && CellUnder(button.Position) is { } cell
                         && _match.Match.Buildings.At(cell) is { Type.SendsPeople: true } home && home.Owner == Player) _home = home;
                 }
                 break;

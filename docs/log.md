@@ -65,5 +65,5 @@ it. See [skills and agents](tech/assistants.md).
 ## [2026-12-29] decision | Flags that buildings choose
 
 Each house had its own hidden destination, so moving the work of ten houses took ten orders. Now many houses share a
-flag, and soldiers will use them too. The wiki said "No banners", which was too broad: what had been ruled out is a
-system like the one of Kainga, where people are commanded through banners. See [control](game/control.md).
+flag, and soldiers will use them too. The wiki said "No banners", which was a wrong summary: banners in the style of
+Kainga were only not useful at that moment. See [control](game/control.md).
