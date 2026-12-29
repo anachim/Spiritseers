@@ -58,7 +58,8 @@ highest tag, not always the tip of `main`.
   when they reach `develop`. A quick fix on a `fix/` branch writes `Refs #12` instead, because the proper solution is
   still to come.
 - `dotnet test` passes before every commit that touches code or data.
-- No passwords, keys or personal data. Use the anonymous address that GitHub gives you as the commit email.
+- No passwords, keys or personal data. The repository is public and so is the email of each commit: to keep yours
+  private, use the anonymous address that GitHub gives you.
 
 ## Code
 

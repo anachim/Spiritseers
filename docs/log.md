@@ -51,3 +51,8 @@ branch without ever being merged. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 The design and the plan were two long documents. Small pages with an index let whoever works read only what is needed.
 See [how this wiki works](wiki.md).
+
+## [2026-12-29] decision | The repository is public
+
+On [GitHub](https://github.com/anachim/Spiritseers), with `develop` and `main` protected: pull requests only, squash into
+`develop` and merge commits into `main`. Work to do lives in the issues.
