@@ -115,3 +115,5 @@ At least 10 matches, with different people. What to observe:
 - whether staying at the base and expanding are both winning strategies
 - whether whoever takes the lead becomes unreachable
 - whether players want another match
+
+**See also:** [Open points](open-points.md), [Risks](risks.md), [Log](../log.md).

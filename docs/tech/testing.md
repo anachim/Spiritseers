@@ -8,10 +8,12 @@ How to check that the game works, and how fast it is.
 |---|---|
 | Tests of the simulation | `dotnet test` |
 | Timings | `dotnet run -c Release --project tests/Spiritseers.Simulation.Bench` |
-| Automatic test of the game | From the `game` folder, Godot with `--path . -- --selftest folder` |
+| Automatic test of the game | `bash .claude/skills/run-game/selftest.sh folder` |
+| Links and shape of the wiki | `py .claude/skills/check-wiki/check.py` (`python3` outside Windows) |
 
-The automatic test plays with simulated input, prints `ok` or `FAIL` for each check, saves screenshots in the folder,
-and ends with an error code if something failed.
+The automatic test builds the game, plays it with simulated input, prints `ok` or `FAIL` for each check, saves
+screenshots in the folder, and ends with an error code if something failed. It needs Godot in the home folder, or its
+path in the `GODOT` variable.
 
 ## What the tests cover
 

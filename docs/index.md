@@ -35,6 +35,7 @@ holds until we change it. Numbers are starting values: the real ones live in `da
 | [Godot side](tech/godot.md) | Input, camera, drawing, interface, start options |
 | [Values](tech/values.md) | Where every number, colour, key and text lives |
 | [Testing](tech/testing.md) | Commands, what the tests cover, timings |
+| [Skills and agents](tech/assistants.md) | What AI assistants find ready in `.claude/`, and when to use it |
 
 ## Project: where we are
 
