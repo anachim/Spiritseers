@@ -8,8 +8,11 @@
   visions, use the `game-values` skill.
 - **Everything is written in English**: code, comments, file names, configuration, in-game texts, commits.
   Documents, skills and agents too. Only the conversation with the user stays in Italian.
+- **Branches, releases and commits follow `CONTRIBUTING.md`.** Work starts from `develop`; `main` holds only stable
+  releases. Read it before creating a branch, committing, merging or releasing.
 
 ## Documents
 
+- `CONTRIBUTING.md`: branches, releases and commits.
 - `docs/design.md`: the rules of the game.
 - `docs/prototype.md`: the plan and the state of the work.
