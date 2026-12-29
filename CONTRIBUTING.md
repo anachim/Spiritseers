@@ -8,10 +8,11 @@ These rules are for everyone who works on the project, people and AI assistants 
 |---|---|---|---|
 | `develop` | Daily work. It can be unstable, but it builds and the tests pass | - | `main`, at a release |
 | `main` | Stable versions, and only merges from `develop` | `develop` | - |
-| `feature/<name>` | One long or risky piece of work, such as `feature/ramp` | `develop` | `develop` |
+| `feature/<issue>-<name>` | The work of one GitHub issue, such as `feature/12-ramp` for issue #12 | `develop` | `develop` |
 | `fix/v<version>` | Urgent fixes to a released version, such as `fix/v0.2` | The tag of that version | Nothing |
 
 - Everything starts from `develop`, the default branch. Small changes can be committed there directly.
+- Every feature has a GitHub issue, opened before its branch. Small changes do not need one.
 - `main` only receives releases from `develop`: no direct commits and no fixes.
 - `main` is created from `develop` at the first stable release. Until then it does not exist.
 - Feature branches are squashed into `develop` (`git merge --squash`): one feature, one commit. Then the branch is
@@ -42,6 +43,8 @@ highest tag, not always the tip of `main`.
 
 - In English, with a title that says what changes ("Add the ramp"), and the reason in the body when it is not obvious.
 - One commit, one topic.
+- The commit that completes an issue ends its body with `Closes #12`: GitHub closes the issue when the commit reaches
+  `develop`. A quick fix on a `fix/` branch writes `Refs #12` instead, because the proper solution is still to come.
 - `dotnet test` passes before every commit that touches code or data.
 - No passwords, keys or personal data. Use the anonymous address that GitHub gives you as the commit email.
 
