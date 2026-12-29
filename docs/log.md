@@ -56,3 +56,8 @@ See [how this wiki works](wiki.md).
 
 On [GitHub](https://github.com/anachim/Spiritseers), with `develop` and `main` protected: pull requests only, squash into
 `develop` and merge commits into `main`. Work to do lives in the issues.
+
+## [2026-12-29] decision | Skills and agents for the checks
+
+The checks done by hand become skills, and two agents look at finished work without knowing the opinion of whoever did
+it. See [skills and agents](tech/assistants.md).

@@ -28,7 +28,8 @@ real work to find, add it to the right page.
 3. add a line to `log.md` if it is a decision, with its reason
 
 **Checking the wiki**, before every release. Look for contradictions between pages, statements the code no longer
-respects, broken links, pages missing from the index, and open points already settled.
+respects, broken links, pages missing from the index, and open points already settled. The `check-wiki` skill does the
+mechanical part with a script.
 
 ## Log entries
 

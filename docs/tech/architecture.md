@@ -20,6 +20,7 @@ Spiritseers/
   tests/                     tests of the simulation
   game/                      Godot project: graphics, input, interface, network
   experiments/               throwaway code
+  .claude/                   skills and agents for AI assistants
 ```
 
 ## From a click to the screen
