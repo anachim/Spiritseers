@@ -161,7 +161,7 @@ public class RampTests
             return match.Checksum();
         }
         // The same on every computer. Changing the rules changes it on purpose, and then it is updated here.
-        Assert.Equal(111UL, Play(1500));
+        Assert.Equal(2157712376312732592UL, Play(1500));
         Assert.NotEqual(Play(1500), Play(1500, m => m.Buildings.All[^1].Digging!.Advance(8000, 9000)));
     }
 }
