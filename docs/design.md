@@ -444,19 +444,18 @@ Both are announced, visible in the fog and shown with a countdown. No single spe
 
 ### Mods [G]
 
-| Level | Content | Where |
+| Level | Content | Allowed |
 |---|---|---|
-| **Data** | Spirits, visions, units, balance | Everywhere, if approved |
-| **Maps and graphics** | Maps, models, sounds | Everywhere, if approved |
-| **Scripts** | New rules and modes | PC only, in a sandbox |
+| **Data** | Spirits, visions, units, balance | Yes, if approved |
+| **Maps and graphics** | Maps, models, sounds | Yes, if approved |
+| **Scripts** | New rules and modes | Yes, in a sandbox |
 
 Planned distribution through **mod.io**, and possibly Steam Workshop. Terms, costs and Godot support are still to
 be checked. The lobby checks that everyone has the same mods.
 
 ### Platforms
 
-PC first. Consoles later: they need controls designed for a controller and, with Godot, a port through third
-parties.
+PC only, with mouse and keyboard. No consoles: an RTS is hard to play well with a controller.
 
 ### Risks
 
