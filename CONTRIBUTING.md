@@ -16,9 +16,9 @@ These rules are for everyone who works on the project, people and AI assistants 
 - `main` is created from `develop` at the first stable release. Until then it does not exist.
 - Feature branches are squashed into `develop` (`git merge --squash`): one feature, one commit. Then the branch is
   deleted.
-- Fixes are squashed into `main`, and that commit is brought to `develop` with `git cherry-pick`.
-- Releases are the exception: `develop` goes into `main` with a merge commit, never squashed. Otherwise the two
-  branches lose their common history and every later release brings false conflicts.
+- Fixes are squashed into `main`, then `main` is merged into `develop`, so the fix is in both.
+- Between `develop` and `main`, in both directions, always a merge commit (`git merge --no-ff`), never a squash.
+  Otherwise the two branches lose their common history and every later release brings false conflicts.
 - The history of `develop` and `main` is never rewritten once it has been shared.
 
 ## Releases
