@@ -31,7 +31,10 @@ public partial class SceneryView : Node3D
             _buildings[kind] = AddMesh(PlaceholderMesh.Of(kind), 0);
             _ghostNodes[kind] = AddSingle(PlaceholderMesh.Of(kind));
         }
-        _flag = AddSingle(PlaceholderMesh.Flag());
+        var flag = PlaceholderMesh.Flag();
+        _flags = AddMesh(flag, 0);
+        _ghostFlag = AddSingle(flag);
+        FlagHeight = flag.GetAabb().End.Y * _look.FlagSize;
         Refresh();
     }
 
@@ -44,7 +47,13 @@ public partial class SceneryView : Node3D
     }
 
     private readonly Dictionary<BuildingType, MultiMeshInstance3D> _ghostNodes = [];
-    private MultiMeshInstance3D _flag = null!;
+    private MultiMeshInstance3D _ghostFlag = null!;
+    private MultiMesh _flags = null!;
+
+    public float FlagHeight { get; private set; }
+
+    /// <summary>Drawn in another colour, with the buildings that chose it.</summary>
+    public Flag? Chosen { get; set; }
 
     private MultiMesh AddMesh(Mesh mesh, int count)
     {
@@ -83,6 +92,7 @@ public partial class SceneryView : Node3D
                 float progress = _look.SiteWoodShare * (b.Type.Wood == 0 ? 1f : (float)b.Wood / b.Type.Wood) + (1 - _look.SiteWoodShare) * Math.Min(1f, (float)b.Work / Match.TicksPerSecond / b.Type.BuildSeconds);
                 var colour = _look.Tribes[b.Owner % _look.Tribes.Length].Darkened(_look.DamageDarkens * (1 - (float)b.Health / kind.Health));
                 if (b.IsSite) colour = colour.Lerp(_look.Site, _look.SiteBlend);
+                if (Chosen != null && b.Flag == Chosen) colour = colour.Lerp(_look.Chosen, _look.ChosenBlend);
                 Fill(buffer.AsSpan(i * 16, 16), b.Cell, 1, 0, colour, b.IsSite ? Mathf.Lerp(_look.SiteLowest, 1f, progress) : 1);
             }
             if (standing.Length > 0) mesh.Buffer = buffer;
@@ -99,14 +109,26 @@ public partial class SceneryView : Node3D
         row[12] = colour.R; row[13] = colour.G; row[14] = colour.B; row[15] = colour.A;
     }
 
-    /// <summary>Plants a flag where the people born in the selected building will go.</summary>
-    public void ShowFlag(int cell)
+    /// <summary>Draws the flags of one player: the others keep theirs to themselves.</summary>
+    public void ShowFlags(int player)
     {
-        _flag.Visible = cell >= 0;
-        if (cell < 0) return;
+        var own = _match.Flags.All.Where(f => f.Owner == player).ToArray();
+        if (_flags.InstanceCount != own.Length) _flags.InstanceCount = own.Length;
+        if (own.Length == 0) return;
+        var buffer = new float[own.Length * 16];
+        for (int i = 0; i < own.Length; i++)
+            Fill(buffer.AsSpan(i * 16, 16), own[i].Cell, _look.FlagSize, 0, own[i] == Chosen ? _look.Chosen : _look.Tribes[player % _look.Tribes.Length]);
+        _flags.Buffer = buffer;
+    }
+
+    /// <summary>Previews a flag under the pointer.</summary>
+    public void ShowGhostFlag(int? cell)
+    {
+        _ghostFlag.Visible = cell != null;
+        if (cell is not { } shown) return;
         var row = new float[16];
-        Fill(row, cell, 1, 0, _look.Flag);
-        _flag.Multimesh.Buffer = row;
+        Fill(row, shown, _look.FlagSize, 0, new Color(_look.CanPlace, _look.GhostGlow));
+        _ghostFlag.Multimesh.Buffer = row;
     }
 
     /// <summary>Previews a building under the pointer, green where it can stand and red where it cannot.</summary>

@@ -64,7 +64,7 @@ timings are in [testing](../tech/testing.md).
 ### 2. Village
 
 - [x] Gathering, carrying, building, fields
-- [x] Direct orders, building sites that call idle people, rally point of the houses
+- [x] Direct orders, building sites that call idle people, flags for newborns
 - [x] Births from food brought home, general and specialised stores
 - [x] All values in `data/`, never in the code (the rule is in `CLAUDE.md`)
 - [ ] Ramp and raft

@@ -8,7 +8,9 @@ public enum CommandKind : byte
     Work = 4,
     Build = 5,
     Demolish = 6,
-    Rally = 7,
+    ChooseFlag = 7,
+    PlantFlag = 8,
+    MoveFlag = 9,
 }
 
 /// <summary>What a player asked for. The only thing that ever travels over the network.</summary>
@@ -47,9 +49,19 @@ public sealed record Command
     public static Command Demolish(int player, int x, int z) =>
         new() { Kind = CommandKind.Demolish, Player = (byte)player, X = x, Z = z };
 
-    /// <summary>People born in the building on a cell will go to the target cell, or stay when it is negative.</summary>
-    public static Command Rally(int player, int x, int z, int target) =>
-        new() { Kind = CommandKind.Rally, Player = (byte)player, X = x, Z = z, Amount = target };
+    /// <summary>
+    /// People coming out of the building on a cell will go to the flag on the target cell, planted now if it is
+    /// not there. When the target is negative they stay near.
+    /// </summary>
+    public static Command ChooseFlag(int player, int x, int z, int target) =>
+        new() { Kind = CommandKind.ChooseFlag, Player = (byte)player, X = x, Z = z, Amount = target };
+
+    public static Command PlantFlag(int player, int x, int z) =>
+        new() { Kind = CommandKind.PlantFlag, Player = (byte)player, X = x, Z = z };
+
+    /// <summary>Moves the flag on a cell to the target cell, or takes it away when the target is negative.</summary>
+    public static Command MoveFlag(int player, int x, int z, int target) =>
+        new() { Kind = CommandKind.MoveFlag, Player = (byte)player, X = x, Z = z, Amount = target };
 
     internal void Write(BinaryWriter writer)
     {

@@ -28,7 +28,7 @@
     "tribes": [[0.35, 0.55, 1], [1, 0.4, 0.32]],
     "refreshTicks": 5,
     "site": [0.75, 0.7, 0.6], "siteBlend": 0.6, "siteLowest": 0.12, "siteWoodShare": 0.3, "damageDarkens": 0.5,
-    "flag": [1, 0.85, 0.2], "homeRing": 2.6,
+    "chosen": [1, 0.85, 0.2], "chosenBlend": 0.6, "flagSize": 1.7, "homeRing": 2.6,
     "canPlace": [0.4, 1, 0.4], "cannotPlace": [1, 0.25, 0.2], "ghostGlow": 2,
     "sizeLeast": 0.85, "sizeSpread": 0.3
   },
@@ -55,14 +55,14 @@
   ],
 
   "controls": {
-    "clickSlack": 6,
+    "clickSlack": 6, "flagReach": 14,
     "brushRadius": 8, "brushStep": 2, "smallestBrush": 4, "largestBrush": 30, "brushStrength": 5
   },
 
   "keys": {
     "forward": "W", "back": "S", "left": "A", "right": "D", "turnLeft": "Q", "turnRight": "E",
     "north": "N", "home": "Space", "edgeScroll": "F", "fullscreen": "F11", "help": "H",
-    "idle": "Tab", "cancel": "Escape", "demolish": "X",
+    "idle": "Tab", "cancel": "Escape", "demolish": "X", "flag": "R",
     "brush": "T", "spring": "K", "nextSpring": "J", "speed": "G"
   },
 
@@ -85,6 +85,8 @@
     "buildFarmers": "{0} farmers",
     "demolish": "Demolish",
     "demolishTip": "Gives back {0}% of the wood, or all of it when unfinished",
+    "flag": "Flag",
+    "flagTip": "Plant a flag: houses can send their newborns there",
     "helpHint": "{0}: controls",
 
     "noStore": "Nowhere to store: {0}",
@@ -93,10 +95,12 @@
     "needsFood": "Food is needed to raise new people",
 
     "hintBrush": "{0} m brush: click raises, Shift+click lowers",
-    "hintDemolish": "Click one of your buildings to demolish it",
+    "hintDemolish": "Click one of your buildings to demolish it, or a flag to take it away",
     "hintPlace": "Choose where to build",
-    "hintRally": "Right click: where newborns go",
-    "hintRallySet": "Right click: change where newborns go. On the house: they stay here",
+    "hintPlant": "Click to plant a flag: on a resource, field or building site to work there, elsewhere to wait",
+    "hintHouse": "Right click a flag or a place: newborns go there",
+    "hintHouseSet": "Right click a flag or a place: newborns go there. On the house: they stay here",
+    "hintFlag": "Buildings that chose this flag: {0}. Right click: move it",
     "hintOnePerson": "1 person: right click a resource, field, building site or house to work",
     "hintPeople": "{0} people: right click a resource, field, building site or house to work",
     "status": "{0} fps    time {1}:{2:00}    selected {3}    simulation {4:0.0} ms    x{5}",
@@ -109,10 +113,11 @@
       "People selected, right click a house: one looks after it.",
       "  They fetch food from storage, bring it home,",
       "  and a new person is born",
-      "Click a house, then right click: where newborns go",
-      "  (Shift: the same for every house)",
+      "{flag}: plant a flag     Click a flag, then right click: move it",
+      "Click a house, then right click a flag or a place:",
+      "  newborns go there (Shift: the same for every house)",
       "{idle}: select who is idle     {cancel}: cancel",
-      "{demolish}: demolish     Shift: place more than one",
+      "{demolish}: demolish, or take a flag away     Shift: place more than one",
       "",
       "Wheel: zoom     {forward}{left}{back}{right} or right drag: move",
       "{turnLeft} / {turnRight}: turn     {north}: north     {home}: back to the village",

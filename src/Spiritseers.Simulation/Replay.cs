@@ -5,7 +5,7 @@ public sealed class Replay(MatchSetup setup, Rules rules)
 {
     public const int ChecksumInterval = Match.TicksPerSecond;
     private const uint Magic = 0x52505353; // "SSPR"
-    private const int Version = 6;
+    private const int Version = 7;
 
     private readonly List<(int Tick, Command Command)> _commands = [];
     private readonly List<ulong> _checksums = [];

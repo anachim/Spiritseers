@@ -22,9 +22,10 @@ public partial class Main : Node3D
     private Hud _hud = null!;
     private SceneryView _scenery = null!;
     private BuildingType? _placing;
-    private bool _demolishing;
+    private bool _demolishing, _planting;
     private int _sceneryTick;
     private Building? _home;
+    private Flag? _flag;
     private Vector2 _leftStart, _rightStart, _mouse;
     private bool _leftHeld, _brush;
     private int _brushRadius = Look.Now.Controls.BrushRadius;
@@ -95,12 +96,13 @@ public partial class Main : Node3D
         _hud.FreeChosen += SelectFree;
         _hud.BuildChosen += StartPlacing;
         _hud.DemolishChosen += () => SetMode(null, !_demolishing);
+        _hud.FlagChosen += () => SetMode(null, false, planting: !_planting);
     }
 
     private void SelectFree()
     {
         SetMode(null, false);
-        _home = null;
+        (_home, _flag) = (null, null);
         _crowd.Selected.Clear();
         var match = _match.Match;
         for (int i = 0; i < match.Units.Count; i++)
@@ -114,8 +116,9 @@ public partial class Main : Node3D
         if (_brush) return string.Format(texts.HintBrush, _brushRadius);
         if (_demolishing) return texts.HintDemolish;
         if (_placing != null) return texts.HintPlace;
-        if (_home != null)
-            return _home.Rally < 0 ? texts.HintRally : texts.HintRallySet;
+        if (_planting) return texts.HintPlant;
+        if (_flag != null) return string.Format(texts.HintFlag, _match.Match.Flags.UsersOf(_flag));
+        if (_home != null) return _home.Flag == null ? texts.HintHouse : texts.HintHouseSet;
         int count = _crowd.Selected.Count;
         if (count == 0) return "";
         return count == 1 ? texts.HintOnePerson : string.Format(texts.HintPeople, count);
@@ -123,10 +126,39 @@ public partial class Main : Node3D
 
     private void StartPlacing(BuildingType kind) => SetMode(_placing == kind ? null : kind, false);
 
-    private void SetMode(BuildingType? placing, bool demolishing, bool brush = false) =>
-        (_placing, _demolishing, _brush) = (placing, demolishing, brush);
+    private void SetMode(BuildingType? placing, bool demolishing, bool brush = false, bool planting = false) =>
+        (_placing, _demolishing, _brush, _planting) = (placing, demolishing, brush, planting);
 
     private int? CellUnder(Vector2 screen) => _camera.Pick(screen) is { } hit ? _planet.CellAt(_planet.Focus + hit) : null;
+
+    /// <summary>Screen position of a point above a cell, or null when it is behind the land.</summary>
+    private Vector2? OnScreen(int cell, float above)
+    {
+        var world = _match.Match.World;
+        var place = new Vector2(world.XOf(cell), world.ZOf(cell));
+        var point = _planet.Bend(_planet.WrapDelta(place - _planet.Focus), _planet.GroundAt(place) + above);
+        if (_camera.IsPositionBehind(point)) return null;
+        var screen = _camera.UnprojectPosition(point);
+        if (_camera.Pick(screen) is not { } hit) return screen;
+        var land = _planet.Bend(hit, _planet.SurfaceAt(_planet.Focus + hit));
+        return land.DistanceTo(_camera.Position) < point.DistanceTo(_camera.Position) ? null : screen;
+    }
+
+    /// <summary>The player's flag under the pointer. Only its upper half counts: people stand around the foot.</summary>
+    private Flag? FlagUnder(Vector2 screen)
+    {
+        float top = _scenery.FlagHeight;
+        Flag? best = null;
+        float nearest = float.MaxValue;
+        foreach (var flag in _match.Match.Flags.All)
+        {
+            if (flag.Owner != Player || OnScreen(flag.Cell, top) is not { } high || OnScreen(flag.Cell, top / 2) is not { } low) continue;
+            float gap = Geometry2D.GetClosestPointToSegment(screen, low, high).DistanceTo(screen);
+            // From afar the reach shrinks with the flag, or it would cover everything around it.
+            if (gap < Math.Min(_controls.FlagReach, low.DistanceTo(high)) && gap < nearest) (best, nearest) = (flag, gap);
+        }
+        return best;
+    }
 
     public override void _Process(double delta)
     {
@@ -142,11 +174,13 @@ public partial class Main : Node3D
                 _sceneryTick = _match.Match.Tick + Look.Now.Scenery.RefreshTicks;
             }
         }
+        _scenery.ShowGhostFlag(_planting && CellUnder(_mouse) is { } aim ? Target(aim) : null);
         _scenery.ShowGhost(_placing, _placing != null && CellUnder(_mouse) is { } spot ? spot : 0);
         _crowd.Draw(dt);
 
         if (_home is { Gone: true }) _home = null;
-        _scenery.ShowFlag(_home?.Rally ?? -1);
+        if (_flag != null && !_match.Match.Flags.All.Contains(_flag)) _flag = null;
+        ShowFlags();
         if (_home != null && !_brush) _ground.ShowRing(new Vector2(_match.Match.World.XOf(_home.Cell), _match.Match.World.ZOf(_home.Cell)), Look.Now.Scenery.HomeRing);
         bool boxing = _leftHeld && !Busy && _mouse.DistanceTo(_leftStart) > _controls.ClickSlack;
         _box.Visible = boxing;
@@ -157,11 +191,20 @@ public partial class Main : Node3D
         }
         var match = _match.Match;
         _hud.Refresh(match, Player, string.Format(Look.Now.Texts.Status, Engine.GetFramesPerSecond(), match.Tick / Match.TicksPerSecond / 60,
-            match.Tick / Match.TicksPerSecond % 60, _crowd.Selected.Count, _match.TickMilliseconds, _match.Speed), Hint(), _placing, _demolishing);
+            match.Tick / Match.TicksPerSecond % 60, _crowd.Selected.Count, _match.TickMilliseconds, _match.Speed), Hint(), _placing, _demolishing, _planting);
+    }
+
+    private void ShowFlags()
+    {
+        var chosen = _flag ?? _home?.Flag;
+        bool changed = chosen != _scenery.Chosen;
+        _scenery.Chosen = chosen;
+        if (changed) _scenery.Refresh();
+        _scenery.ShowFlags(Player);
     }
 
     /// <summary>The left button is doing something else than selecting.</summary>
-    private bool Busy => _brush || _placing != null || _demolishing;
+    private bool Busy => _brush || _placing != null || _demolishing || _planting;
 
     private int _brushTick = -1;
 
@@ -221,14 +264,17 @@ public partial class Main : Node3D
                     UseTool(button);
                     break;
                 }
-                _home = null;
+                (_home, _flag) = (null, null);
                 if (button.Position.DistanceTo(_leftStart) > _controls.ClickSlack)
                     _crowd.SelectInside(new Rect2(_leftStart, button.Position - _leftStart).Abs(), Player);
                 else
                 {
+                    // People first: they gather around flags.
                     _crowd.SelectAt(button.Position, Player);
-                    if (_crowd.Selected.Count == 0 && CellUnder(button.Position) is { } cell
-                        && _match.Match.Buildings.At(cell) is { Type.RaisesChildren: true } home && home.Owner == Player) _home = home;
+                    if (_crowd.Selected.Count > 0) break;
+                    _flag = FlagUnder(button.Position);
+                    if (_flag == null && CellUnder(button.Position) is { } cell
+                        && _match.Match.Buildings.At(cell) is { Type.SendsPeople: true } home && home.Owner == Player) _home = home;
                 }
                 break;
             case MouseButton.Right when button.Pressed:
@@ -244,13 +290,26 @@ public partial class Main : Node3D
 
     private void UseTool(InputEventMouseButton button)
     {
-        if (_brush || CellUnder(button.Position) is not { } cell) return;
+        if (_brush) return;
         var match = _match.Match;
+        if (_demolishing && FlagUnder(button.Position) is { } flag)
+        {
+            _match.Send(Command.MoveFlag(Player, match.World.XOf(flag.Cell), match.World.ZOf(flag.Cell), -1));
+            SetMode(null, false);
+            return;
+        }
+        if (CellUnder(button.Position) is not { } cell) return;
         int x = match.World.XOf(cell), z = match.World.ZOf(cell);
         if (_demolishing)
         {
             _match.Send(Command.Demolish(Player, x, z));
             SetMode(null, false);
+        }
+        else if (_planting)
+        {
+            int spot = Target(cell);
+            _match.Send(Command.PlantFlag(Player, match.World.XOf(spot), match.World.ZOf(spot)));
+            if (!button.ShiftPressed) SetMode(null, false);
         }
         else if (_placing is { } kind && match.Buildings.CanPlace(kind, cell))
         {
@@ -260,29 +319,45 @@ public partial class Main : Node3D
         }
     }
 
-    /// <summary>Sends the selected people to work on what was clicked, or to that place.</summary>
+    /// <summary>The cell meant by a click on this one: the resource beside it, unless one of the player's buildings is there.</summary>
+    private int Target(int cell)
+    {
+        var match = _match.Match;
+        if (HasWork(match.Buildings.At(cell))) return cell;
+        // One cell of tolerance: trunks and bushes are small targets.
+        return match.World.Square(cell, 1).OrderBy(c => c == cell ? 0 : 1).FirstOrDefault(c => match.Sources.At(c) != null, cell);
+    }
+
+    private static bool HasWork(Building? building) =>
+        building?.Owner == Player && (building.IsSite || building.Type.IsFarmed || building.Type.RaisesChildren);
+
+    /// <summary>
+    /// Gives the selected people, house or flag what was clicked: work or a place to go, a flag to choose, a place to stand.
+    /// </summary>
     private void Order(Vector2 screen)
     {
-        if (CellUnder(screen) is not { } cell || (_crowd.Selected.Count == 0 && _home == null)) return;
+        if (_crowd.Selected.Count == 0 && _home == null && _flag == null) return;
         var match = _match.Match;
-        // One cell of tolerance: trunks and bushes are small targets.
-        int near = match.World.Square(cell, 1).OrderBy(c => c == cell ? 0 : 1)
-            .FirstOrDefault(c => match.Sources.At(c) != null, -1);
-        var building = match.Buildings.At(cell);
-        bool ours = building?.Owner == Player && (building.IsSite || building.Type.IsFarmed || building.Type.RaisesChildren);
-        int goal = ours || near < 0 ? cell : near;
+        var flag = _flag == null ? FlagUnder(screen) : null;
+        if ((flag?.Cell ?? CellUnder(screen)) is not { } cell) return;
+        int goal = flag?.Cell ?? Target(cell);
+        if (_flag != null)
+        {
+            _match.Send(Command.MoveFlag(Player, match.World.XOf(_flag.Cell), match.World.ZOf(_flag.Cell), goal));
+            return;
+        }
         if (_home != null)
         {
-            // Pointing at the house itself keeps its people here. Shift gives the same place to every house.
-            int target = building == _home ? -1 : goal;
+            // Pointing at the house itself keeps its people here. Shift gives the same flag to every house.
+            int target = flag == null && match.Buildings.At(cell) == _home ? -1 : goal;
             foreach (var home in match.Buildings.All)
-                if (!home.Gone && home.Owner == Player && home.Type.RaisesChildren && (home == _home || Input.IsKeyPressed(Key.Shift)))
-                    _match.Send(Command.Rally(Player, match.World.XOf(home.Cell), match.World.ZOf(home.Cell), target));
+                if (!home.Gone && home.Owner == Player && home.Type.SendsPeople && (home == _home || Input.IsKeyPressed(Key.Shift)))
+                    _match.Send(Command.ChooseFlag(Player, match.World.XOf(home.Cell), match.World.ZOf(home.Cell), target));
             return;
         }
         int x = match.World.XOf(goal), z = match.World.ZOf(goal);
         var people = _crowd.Selected.Order();
-        _match.Send(ours || near >= 0 ? Command.Work(Player, people, x, z) : Command.Move(Player, people, x, z));
+        _match.Send(HasWork(match.Buildings.At(goal)) || match.Sources.At(goal) != null ? Command.Work(Player, people, x, z) : Command.Move(Player, people, x, z));
     }
 
     private int _nextSpring;
@@ -298,13 +373,14 @@ public partial class Main : Node3D
         else if (key == keys.Help) _hud.ToggleHelp();
         else if (key == keys.Brush) SetMode(null, false, !_brush);
         else if (key == keys.Demolish) SetMode(null, !_demolishing);
+        else if (key == keys.Flag) SetMode(null, false, planting: !_planting);
         else if (key == keys.Idle) SelectFree();
         else if (key == keys.Speed) _match.Speed = _match.Speed == 1 ? Look.Now.Match.FastSpeed : 1;
         else if (key == keys.Cancel)
         {
             if (!Busy)
             {
-                _home = null;
+                (_home, _flag) = (null, null);
                 _crowd.Selected.Clear();
             }
             SetMode(null, false);

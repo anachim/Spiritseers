@@ -17,7 +17,7 @@ holds until we change it. Numbers are starting values: the real ones live in `da
 | [Spells](game/spells.md) | Charges and the five base spells |
 | [Economy](game/economy.md) | Resources, stores, spirit materials |
 | [Population](game/population.md) | Births, starting sets, Wanderers |
-| [Control](game/control.md) | Orders, idle people, building sites, rally points |
+| [Control](game/control.md) | Orders, idle people, building sites, flags |
 | [Combat](game/combat.md) | Military units, terrain, Priest, tower |
 | [World](game/world.md) | Planet, ground, water, ramp and raft |
 | [Camera](game/camera.md) | Zoom, tilt, minimap |

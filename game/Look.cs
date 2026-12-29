@@ -162,7 +162,12 @@ public sealed class SceneryLook
     public required float SiteLowest { get; init; }
     public required float SiteWoodShare { get; init; }
     public required float DamageDarkens { get; init; }
-    public required Color Flag { get; init; }
+    /// <summary>The selected flag, or the one of the selected house, and the buildings that chose it.</summary>
+    public required Color Chosen { get; init; }
+    public required float ChosenBlend { get; init; }
+
+    /// <summary>Taller than the trees, or flags would hide among them.</summary>
+    public required float FlagSize { get; init; }
     public required float HomeRing { get; init; }
     public required Color CanPlace { get; init; }
     public required Color CannotPlace { get; init; }
@@ -200,6 +205,9 @@ public sealed class ControlLook
 {
     /// <summary>Pixels the mouse may move during a click before it becomes a drag.</summary>
     public required float ClickSlack { get; init; }
+
+    /// <summary>Pixels around the upper half of a flag where a click takes it.</summary>
+    public required float FlagReach { get; init; }
     public required int BrushRadius { get; init; }
     public required int BrushStep { get; init; }
     public required int SmallestBrush { get; init; }
@@ -223,6 +231,7 @@ public sealed class KeyLook
     public required Key Idle { get; init; }
     public required Key Cancel { get; init; }
     public required Key Demolish { get; init; }
+    public required Key Flag { get; init; }
     public required Key Brush { get; init; }
     public required Key Spring { get; init; }
     public required Key NextSpring { get; init; }
@@ -270,6 +279,8 @@ public sealed class TextLook
     public required string BuildFarmers { get; init; }
     public required string Demolish { get; init; }
     public required string DemolishTip { get; init; }
+    public required string Flag { get; init; }
+    public required string FlagTip { get; init; }
     public required string HelpHint { get; init; }
     public required string NoStore { get; init; }
     public required string SiteWaits { get; init; }
@@ -278,8 +289,10 @@ public sealed class TextLook
     public required string HintBrush { get; init; }
     public required string HintDemolish { get; init; }
     public required string HintPlace { get; init; }
-    public required string HintRally { get; init; }
-    public required string HintRallySet { get; init; }
+    public required string HintPlant { get; init; }
+    public required string HintHouse { get; init; }
+    public required string HintHouseSet { get; init; }
+    public required string HintFlag { get; init; }
     public required string HintOnePerson { get; init; }
     public required string HintPeople { get; init; }
     public required string Status { get; init; }

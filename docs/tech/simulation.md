@@ -32,6 +32,7 @@ Whoever changes this order changes every match and every replay.
 | `Units` | Everyone alive, by column. The index is a unit's identity |
 | `Labour`, `Worker` | Carry out the jobs: gather, carry, build, look after a house |
 | `Village`, `Buildings`, `Sources` | Stock, buildings, and what can be gathered |
+| `Flags` | Where the people coming out of buildings go |
 | `Rules` | Every value, read from `data/` |
 
 People and lists are always processed in index order, and a building that is gone keeps its place in the list, so
