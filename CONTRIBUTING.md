@@ -7,18 +7,20 @@ These rules are for everyone who works on the project, people and AI assistants 
 | Branch | What it holds | Starts from | Goes into |
 |---|---|---|---|
 | `develop` | Daily work. It can be unstable, but it builds and the tests pass | - | `main`, at a release |
-| `main` | Stable, playable versions only | `develop` | - |
+| `main` | Stable versions, and only merges from `develop` | `develop` | - |
 | `feature/<name>` | One long or risky piece of work, such as `feature/ramp` | `develop` | `develop` |
-| `fix/<name>` | An urgent fix to a released version | `main` | `main` and `develop` |
+| `fix/v<version>` | Urgent fixes to a released version, such as `fix/v0.2` | The tag of that version | `develop`, if still needed |
 
 - Everything starts from `develop`, the default branch. Small changes can be committed there directly.
-- Nobody commits directly to `main`: it only receives releases and urgent fixes.
+- `main` only receives releases from `develop`: no direct commits and no fixes.
 - `main` is created from `develop` at the first stable release. Until then it does not exist.
 - Feature branches are squashed into `develop` (`git merge --squash`): one feature, one commit. Then the branch is
   deleted.
-- Fixes are squashed into `main`, then `main` is merged into `develop`, so the fix is in both.
-- Between `develop` and `main`, in both directions, always a merge commit (`git merge --no-ff`), never a squash.
-  Otherwise the two branches lose their common history and every later release brings false conflicts.
+- An urgent fix is released from its own branch, which never goes into `main`. If `develop` needs it too, the branch
+  is squashed into `develop`. It stays until the next version reaches `main`, then it is deleted: the tags keep its
+  commits.
+- `develop` goes into `main` with a merge commit (`git merge --no-ff`), never a squash, and `main` never goes back into
+  `develop`.
 - The history of `develop` and `main` is never rewritten once it has been shared.
 
 ## Releases
@@ -26,10 +28,14 @@ These rules are for everyone who works on the project, people and AI assistants 
 A release is made when a stage of [docs/prototype.md](docs/prototype.md) is closed, or when a version is worth
 playing.
 
-1. On `develop`, all the tests pass and the automatic test of the game succeeds.
-2. Merge `develop` into `main` with `git merge --no-ff`.
-3. Tag the commit on `main`. During the prototype the version is `v0.<stage>.<fix>`: closing stage 2 gives `v0.2.0`,
-   an urgent fix to it gives `v0.2.1`.
+1. Every open `fix/` branch is already in `develop`, or is no longer needed there: otherwise the bug comes back.
+2. On `develop`, all the tests pass and the automatic test of the game succeeds.
+3. Merge `develop` into `main` with `git merge --no-ff`.
+4. Tag the commit on `main`. During the prototype the version is `v0.<stage>.<fix>`: closing stage 2 gives `v0.2.0`.
+5. Delete the `fix/` branches of the previous version.
+
+An urgent fix to `v0.2.0` is tagged `v0.2.1` on `fix/v0.2`, after the same tests. The latest version is therefore the
+highest tag, not always the tip of `main`.
 
 ## Commits
 
