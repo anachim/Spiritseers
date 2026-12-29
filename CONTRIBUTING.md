@@ -36,15 +36,16 @@ and mention it in the pull request.
 
 ## Releases
 
-A release is made when a stage of [docs/prototype.md](docs/prototype.md) is closed, or when a version is worth
+A release is made when a stage of [the roadmap](docs/project/roadmap.md) is closed, or when a version is worth
 playing.
 
-1. Every problem patched on a `fix/` branch has its proper solution on `develop`, or no longer exists there: otherwise
+1. The wiki has been checked, as described in [docs/wiki.md](docs/wiki.md).
+2. Every problem patched on a `fix/` branch has its proper solution on `develop`, or no longer exists there: otherwise
    the bug comes back.
-2. On `develop`, all the tests pass and the automatic test of the game succeeds.
-3. Open a pull request from `develop` to `main` and merge it with a merge commit.
-4. Tag the commit on `main`. During the prototype the version is `v0.<stage>.<fix>`: closing stage 2 gives `v0.2.0`.
-5. Delete the `fix/` branches of the previous version.
+3. On `develop`, all the tests pass and the automatic test of the game succeeds.
+4. Open a pull request from `develop` to `main` and merge it with a merge commit.
+5. Tag the commit on `main`. During the prototype the version is `v0.<stage>.<fix>`: closing stage 2 gives `v0.2.0`.
+6. Delete the `fix/` branches of the previous version.
 
 An urgent fix to `v0.2.0` is tagged `v0.2.1` on `fix/v0.2`, after the same tests. The latest version is therefore the
 highest tag, not always the tip of `main`.
@@ -63,6 +64,7 @@ highest tag, not always the tip of `main`.
 
 - Logic in the code, values in `data/`: see the [game-values](.claude/skills/game-values/SKILL.md) rule.
 - Everything in the repository is written in English.
+- A change updates the [wiki](docs/index.md) in the same branch.
 
 ## Licence
 

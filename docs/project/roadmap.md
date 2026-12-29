@@ -1,6 +1,6 @@
-# Prototype plan
+# Roadmap
 
-The rules are in [design.md](design.md). This is the order in which to build them.
+What the prototype contains, the order in which to build it, and the state of the work.
 
 **The question to answer:** is choosing between teaching and binding fun, and does it lead to different matches?
 
@@ -19,18 +19,6 @@ The rules are in [design.md](design.md). This is the order in which to build the
 | Values in external files | Mods, mod.io |
 
 Placeholder graphics: simple shapes and clear colours.
-
-## Structure
-
-```
-Spiritseers/
-  docs/                      documents
-  data/                      every value: balance, limits, camera, colours, keys, texts
-  src/Spiritseers.Simulation rules of the game, without depending on Godot
-  tests/                     tests of the simulation
-  game/                      Godot project: graphics, input, interface, network
-  experiments/               throwaway code
-```
 
 ## Stages
 
@@ -66,25 +54,12 @@ RTX 4060 Laptop, at 1600x900, with placeholder graphics.
 - [x] Flowing water: rivers, high lakes, waterfalls, dams and fords
 - [x] Connected to Godot in the `game` folder
 
-**Outcome (28 December 2026): passed.** 73 tests, same result in Debug and Release. Time per tick (50 ms
-available, 20 ticks per second), with 2,000 units on a map of 512. Measured again on 29 December, on an idle PC:
+**Outcome (28 December 2026): passed.** 73 tests, same result in Debug and Release. The
+timings are in [testing](../tech/testing.md).
 
-| Scenario | Average | Worst |
-|---|---|---|
-| Everyone standing | 0.4 ms | 3 ms |
-| Marching, 40 groups | 3 ms | 24 ms |
-| Same, with the ground changing constantly | 6 ms | 15 ms |
-| 40 groups, 3 rivers, constant dams and channels | 6 ms | 14 ms |
-| Two working villages, 3 rivers | 2 ms | 10 ms |
-
-- The first measurement showed peaks up to 69 ms because the PC was busy with other programs: the same code on an
-  idle PC stays under 25 ms. Take timings with nothing else running.
 - Verified on one PC only: the test on different computers comes with stage 6.
 - Maps are provisional: fair starts and spirits come with stage 5.
 - Whoever is flooded swims ashore. The rules on drowning come with stage 4.
-
-Commands: `dotnet test` for the tests, `dotnet run -c Release --project tests/Spiritseers.Simulation.Bench` for
-the timings. Automatic test of the game, from the `game` folder: Godot with `--path . -- --selftest folder`.
 
 ### 2. Village
 
@@ -140,8 +115,3 @@ At least 10 matches, with different people. What to observe:
 - whether staying at the base and expanding are both winning strategies
 - whether whoever takes the lead becomes unreachable
 - whether players want another match
-
-## Before starting
-
-- [x] Install Godot, the **.NET** version (the standard one does not support C#)
-- [x] Create the git repository
