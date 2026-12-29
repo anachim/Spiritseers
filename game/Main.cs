@@ -8,8 +8,10 @@ namespace Spiritseers.Game;
 /// <summary>Builds the match and turns the player's input into camera moves and commands.</summary>
 public partial class Main : Node3D
 {
-    private const int Player = 0;
-    private const float ClickSlack = 6f;
+    /// <summary>Who sits at this computer.</summary>
+    private static int Player => 0;
+
+    private readonly ControlLook _controls = Look.Now.Controls;
 
     private MatchRunner _match = null!;
     private PlanetView _planet = null!;
@@ -17,30 +19,36 @@ public partial class Main : Node3D
     private GroundView _ground = null!;
     private CrowdView _crowd = null!;
     private ColorRect _box = null!;
-    private Label _status = null!, _help = null!;
+    private Hud _hud = null!;
+    private SceneryView _scenery = null!;
+    private BuildingType? _placing;
+    private bool _demolishing;
+    private int _sceneryTick;
+    private Building? _home;
     private Vector2 _leftStart, _rightStart, _mouse;
     private bool _leftHeld, _brush;
-    private int _brushRadius = 8;
+    private int _brushRadius = Look.Now.Controls.BrushRadius;
 
     public override void _Ready()
     {
-        var setup = new MatchSetup((ulong)ReadNumber("--seed", 7), 9, ReadNumber("--units", 40), 3);
-        _match = new MatchRunner(setup);
+        var (look, rules) = (Look.Now, Rules.Load(Look.DataFolder));
+        var setup = new MatchSetup((ulong)ReadNumber("--seed", look.Match.Seed), rules.Map.SizeLog2, ReadNumber("--units", rules.Village.StartPeople), rules.Map.Springs, true);
+        _match = new MatchRunner(setup, rules);
         _planet = new PlanetView(_match.Match.World);
 
         var environment = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.62f, 0.72f, 0.88f),
-            AmbientLightEnergy = 0.55f,
+            AmbientLightColor = look.Light.Ambient,
+            AmbientLightEnergy = look.Light.AmbientEnergy,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
         };
         var sun = new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-48, -38, 0),
-            LightColor = new Color(1f, 0.95f, 0.85f),
-            LightEnergy = 1.7f,
+            RotationDegrees = new Vector3(look.Light.SunPitch, look.Light.SunYaw, 0),
+            LightColor = look.Light.Sun,
+            LightEnergy = look.Light.SunEnergy,
             ShadowEnabled = true,
         };
         AddChild(new WorldEnvironment { Environment = environment });
@@ -48,10 +56,12 @@ public partial class Main : Node3D
         AddChild(_camera = new CameraRig());
         AddChild(_ground = new GroundView());
         AddChild(_crowd = new CrowdView());
+        AddChild(_scenery = new SceneryView());
         _camera.Setup(_planet, environment, sun);
         _ground.Setup(_match.Match.World);
         _crowd.Setup(_match, _planet, _camera);
-        _camera.JumpTo(Home, 0.35f);
+        _scenery.Setup(_match.Match, _planet);
+        _camera.JumpTo(Home, look.Camera.HomeZoom);
         BuildHud();
 
         var args = OS.GetCmdlineUserArgs();
@@ -65,50 +75,80 @@ public partial class Main : Node3D
         return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int value) ? value : normal;
     }
 
-    private Vector2 Home => _match.PositionOf(Player, _planet);
+    /// <summary>The first store still standing, or the first person.</summary>
+    private Vector2 Home
+    {
+        get
+        {
+            var world = _match.Match.World;
+            var depot = _match.Match.Buildings.All.FirstOrDefault(b => b.Owner == Player && b.Type.Stores.Count > 0 && !b.Gone);
+            return depot == null ? _match.PositionOf(0, _planet) : new Vector2(world.XOf(depot.Cell), world.ZOf(depot.Cell) + Look.Now.Camera.HomeOffset);
+        }
+    }
 
     private void BuildHud()
     {
-        var hud = new CanvasLayer();
-        AddChild(hud);
-        _box = new ColorRect { Color = new Color(1f, 0.9f, 0.2f, 0.2f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        hud.AddChild(_box);
-        _status = AddLabel(new Vector2(16, 12));
-        _help = AddLabel(new Vector2(16, 44));
-        _help.Text = """
-            Clic o riquadro: seleziona le tue persone (blu)
-            Clic destro: mandale in quel punto
-            Rotella: zoom, dal villaggio al pianeta
-            WASD, frecce o tasto destro trascinato: sposta la vista
-            Q / E o tasto centrale trascinato: ruota     N: torna a nord
-            Spazio: torna alle tue persone     Doppio clic: scendi in quel punto
-
-            Strumenti di prova
-            T: pennello (clic alza, Maiusc+clic abbassa, Ctrl+rotella dimensione)
-            K: crea una sorgente     J: vai alla prossima cascata
-
-            F: movimento ai bordi     F11: schermo intero     H: nascondi questo testo
-            """;
-
-        Label AddLabel(Vector2 position)
-        {
-            var label = new Label { Position = position };
-            label.AddThemeColorOverride("font_outline_color", Colors.Black);
-            label.AddThemeConstantOverride("outline_size", 6);
-            hud.AddChild(label);
-            return label;
-        }
+        AddChild(_hud = new Hud());
+        _box = new ColorRect { Color = new Color(Look.Now.Hud.Box, Look.Now.Hud.BoxOpacity), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _hud.AddChild(_box);
+        _hud.Setup(_match.Match.Rules);
+        _hud.FreeChosen += SelectFree;
+        _hud.BuildChosen += StartPlacing;
+        _hud.DemolishChosen += () => SetMode(null, !_demolishing);
     }
+
+    private void SelectFree()
+    {
+        SetMode(null, false);
+        _home = null;
+        _crowd.Selected.Clear();
+        var match = _match.Match;
+        for (int i = 0; i < match.Units.Count; i++)
+            if (match.Units.Owner(i) == Player && match.Workers[i].IsFree) _crowd.Selected.Add(i);
+    }
+
+    /// <summary>What the next click would do, in one line.</summary>
+    private string Hint()
+    {
+        var texts = Look.Now.Texts;
+        if (_brush) return string.Format(texts.HintBrush, _brushRadius);
+        if (_demolishing) return texts.HintDemolish;
+        if (_placing != null) return texts.HintPlace;
+        if (_home != null)
+            return _home.Rally < 0 ? texts.HintRally : texts.HintRallySet;
+        int count = _crowd.Selected.Count;
+        if (count == 0) return "";
+        return count == 1 ? texts.HintOnePerson : string.Format(texts.HintPeople, count);
+    }
+
+    private void StartPlacing(BuildingType kind) => SetMode(_placing == kind ? null : kind, false);
+
+    private void SetMode(BuildingType? placing, bool demolishing, bool brush = false) =>
+        (_placing, _demolishing, _brush) = (placing, demolishing, brush);
+
+    private int? CellUnder(Vector2 screen) => _camera.Pick(screen) is { } hit ? _planet.CellAt(_planet.Focus + hit) : null;
 
     public override void _Process(double delta)
     {
         float dt = Math.Min((float)delta, 0.1f);
         _camera.Advance(dt);
         UseBrush();
-        if (_match.Advance(delta) > 0) _ground.Refresh();
+        if (_match.Advance(delta) > 0)
+        {
+            _ground.Refresh();
+            if (_match.Match.Tick >= _sceneryTick)
+            {
+                _scenery.Refresh();
+                _sceneryTick = _match.Match.Tick + Look.Now.Scenery.RefreshTicks;
+            }
+        }
+        _scenery.ShowGhost(_placing, _placing != null && CellUnder(_mouse) is { } spot ? spot : 0);
         _crowd.Draw(dt);
 
-        bool boxing = _leftHeld && !_brush && _mouse.DistanceTo(_leftStart) > ClickSlack;
+        if (_home is { Gone: true }) _home = null;
+        _scenery.ShowFlag(_home?.Rally ?? -1);
+        if (_home != null && !_brush) _ground.ShowRing(new Vector2(_match.Match.World.XOf(_home.Cell), _match.Match.World.ZOf(_home.Cell)), Look.Now.Scenery.HomeRing);
+        bool boxing = _leftHeld && !Busy && _mouse.DistanceTo(_leftStart) > _controls.ClickSlack;
         _box.Visible = boxing;
         if (boxing)
         {
@@ -116,10 +156,12 @@ public partial class Main : Node3D
             (_box.Position, _box.Size) = (area.Position, area.Size);
         }
         var match = _match.Match;
-        _status.Text = $"{Engine.GetFramesPerSecond()} fps    tempo {match.Tick / Match.TicksPerSecond / 60}:{match.Tick / Match.TicksPerSecond % 60:00}"
-            + $"    persone {match.Units.Count}    selezionate {_crowd.Selected.Count}    simulazione {_match.TickMilliseconds:0.0} ms"
-            + (_brush ? $"    PENNELLO {_brushRadius} m" : "");
+        _hud.Refresh(match, Player, string.Format(Look.Now.Texts.Status, Engine.GetFramesPerSecond(), match.Tick / Match.TicksPerSecond / 60,
+            match.Tick / Match.TicksPerSecond % 60, _crowd.Selected.Count, _match.TickMilliseconds, _match.Speed), Hint(), _placing, _demolishing);
     }
+
+    /// <summary>The left button is doing something else than selecting.</summary>
+    private bool Busy => _brush || _placing != null || _demolishing;
 
     private int _brushTick = -1;
 
@@ -135,7 +177,7 @@ public partial class Main : Node3D
         // One edit per tick: frames come faster than the match.
         if (!_leftHeld || _brushTick == _match.Match.Tick) return;
         _brushTick = _match.Match.Tick;
-        _match.Send(Command.Reshape(Player, Mathf.RoundToInt(at.X), Mathf.RoundToInt(at.Y), _brushRadius, Input.IsKeyPressed(Key.Shift) ? -5 : 5));
+        _match.Send(Command.Reshape(Player, Mathf.RoundToInt(at.X), Mathf.RoundToInt(at.Y), _brushRadius, Input.IsKeyPressed(Key.Shift) ? -_controls.BrushStrength : _controls.BrushStrength));
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -145,7 +187,7 @@ public partial class Main : Node3D
             case InputEventMouseMotion motion:
                 _mouse = motion.Position;
                 if (motion.ButtonMask.HasFlag(MouseButtonMask.Right)) _camera.Drag(motion.Position - motion.Relative, motion.Position);
-                else if (motion.ButtonMask.HasFlag(MouseButtonMask.Middle)) _camera.Turn(motion.Relative.X * 0.006f);
+                else if (motion.ButtonMask.HasFlag(MouseButtonMask.Middle)) _camera.Turn(motion.Relative.X * Look.Now.Camera.MouseTurn);
                 break;
             case InputEventMouseButton button:
                 _mouse = button.Position;
@@ -163,58 +205,125 @@ public partial class Main : Node3D
         {
             case MouseButton.WheelUp or MouseButton.WheelDown when button.Pressed:
                 int step = button.ButtonIndex == MouseButton.WheelUp ? -1 : 1;
-                if (_brush && button.CtrlPressed) _brushRadius = Math.Clamp(_brushRadius - step * 2, 4, 30);
+                if (_brush && button.CtrlPressed) _brushRadius = Math.Clamp(_brushRadius - step * _controls.BrushStep, _controls.SmallestBrush, _controls.LargestBrush);
                 else _camera.ZoomBy(step);
                 break;
             case MouseButton.Left when button.Pressed:
                 _leftHeld = true;
                 _leftStart = button.Position;
-                if (button.DoubleClick && !_brush && _camera.Pick(button.Position) is { } place)
-                    _camera.GlideTo(_planet.Focus + place, 0.3f);
+                if (button.DoubleClick && !Busy && _camera.Pick(button.Position) is { } place)
+                    _camera.GlideTo(_planet.Focus + place, Look.Now.Camera.DoubleClickZoom);
                 break;
             case MouseButton.Left when _leftHeld:
                 _leftHeld = false;
-                if (_brush) break;
-                if (button.Position.DistanceTo(_leftStart) > ClickSlack)
+                if (Busy)
+                {
+                    UseTool(button);
+                    break;
+                }
+                _home = null;
+                if (button.Position.DistanceTo(_leftStart) > _controls.ClickSlack)
                     _crowd.SelectInside(new Rect2(_leftStart, button.Position - _leftStart).Abs(), Player);
-                else _crowd.SelectAt(button.Position, Player);
+                else
+                {
+                    _crowd.SelectAt(button.Position, Player);
+                    if (_crowd.Selected.Count == 0 && CellUnder(button.Position) is { } cell
+                        && _match.Match.Buildings.At(cell) is { Type.RaisesChildren: true } home && home.Owner == Player) _home = home;
+                }
                 break;
             case MouseButton.Right when button.Pressed:
                 _rightStart = button.Position;
                 break;
             case MouseButton.Right:
-                if (button.Position.DistanceTo(_rightStart) > ClickSlack || _crowd.Selected.Count == 0) break;
-                if (_camera.Pick(button.Position) is not { } goal) break;
-                var cell = _planet.Wrap(_planet.Focus + goal);
-                _match.Send(Command.Move(Player, _crowd.Selected.Order(), Mathf.RoundToInt(cell.X), Mathf.RoundToInt(cell.Y)));
+                if (button.Position.DistanceTo(_rightStart) > _controls.ClickSlack) break;
+                if (Busy) SetMode(null, false);
+                else Order(button.Position);
                 break;
         }
+    }
+
+    private void UseTool(InputEventMouseButton button)
+    {
+        if (_brush || CellUnder(button.Position) is not { } cell) return;
+        var match = _match.Match;
+        int x = match.World.XOf(cell), z = match.World.ZOf(cell);
+        if (_demolishing)
+        {
+            _match.Send(Command.Demolish(Player, x, z));
+            SetMode(null, false);
+        }
+        else if (_placing is { } kind && match.Buildings.CanPlace(kind, cell))
+        {
+            _match.Send(Command.Build(Player, kind, x, z));
+            // Shift keeps placing the same building.
+            if (!button.ShiftPressed) SetMode(null, false);
+        }
+    }
+
+    /// <summary>Sends the selected people to work on what was clicked, or to that place.</summary>
+    private void Order(Vector2 screen)
+    {
+        if (CellUnder(screen) is not { } cell || (_crowd.Selected.Count == 0 && _home == null)) return;
+        var match = _match.Match;
+        // One cell of tolerance: trunks and bushes are small targets.
+        int near = match.World.Square(cell, 1).OrderBy(c => c == cell ? 0 : 1)
+            .FirstOrDefault(c => match.Sources.At(c) != null, -1);
+        var building = match.Buildings.At(cell);
+        bool ours = building?.Owner == Player && (building.IsSite || building.Type.IsFarmed || building.Type.RaisesChildren);
+        int goal = ours || near < 0 ? cell : near;
+        if (_home != null)
+        {
+            // Pointing at the house itself keeps its people here. Shift gives the same place to every house.
+            int target = building == _home ? -1 : goal;
+            foreach (var home in match.Buildings.All)
+                if (!home.Gone && home.Owner == Player && home.Type.RaisesChildren && (home == _home || Input.IsKeyPressed(Key.Shift)))
+                    _match.Send(Command.Rally(Player, match.World.XOf(home.Cell), match.World.ZOf(home.Cell), target));
+            return;
+        }
+        int x = match.World.XOf(goal), z = match.World.ZOf(goal);
+        var people = _crowd.Selected.Order();
+        _match.Send(ours || near >= 0 ? Command.Work(Player, people, x, z) : Command.Move(Player, people, x, z));
     }
 
     private int _nextSpring;
 
     private void OnKey(Key key)
     {
-        switch (key)
+        foreach (var entry in Look.Now.Buildings)
+            if (key == entry.Key && _match.Match.Rules.Buildings.FirstOrDefault(b => b.Id == entry.Building) is { } type) StartPlacing(type);
+        var keys = Look.Now.Keys;
+        if (key == keys.North) _camera.FaceNorth();
+        else if (key == keys.Home) _camera.GlideTo(Home, Look.Now.Camera.HomeZoom);
+        else if (key == keys.EdgeScroll) _camera.EdgeScroll = !_camera.EdgeScroll;
+        else if (key == keys.Help) _hud.ToggleHelp();
+        else if (key == keys.Brush) SetMode(null, false, !_brush);
+        else if (key == keys.Demolish) SetMode(null, !_demolishing);
+        else if (key == keys.Idle) SelectFree();
+        else if (key == keys.Speed) _match.Speed = _match.Speed == 1 ? Look.Now.Match.FastSpeed : 1;
+        else if (key == keys.Cancel)
         {
-            case Key.N: _camera.FaceNorth(); break;
-            case Key.Space: _camera.GlideTo(Home, 0.35f); break;
-            case Key.F: _camera.EdgeScroll = !_camera.EdgeScroll; break;
-            case Key.H: _help.Visible = !_help.Visible; break;
-            case Key.T: _brush = !_brush; break;
-            case Key.K when _camera.Pick(_mouse) is { } hit:
-                var spot = _planet.Wrap(_planet.Focus + hit);
-                _match.Send(Command.Spring(Player, Mathf.RoundToInt(spot.X), Mathf.RoundToInt(spot.Y)));
-                break;
-            case Key.J when _match.Match.World.Water.Springs.Count > 0:
-                var world = _match.Match.World;
-                int spring = world.Water.Springs[_nextSpring++ % world.Water.Springs.Count];
-                _camera.GlideTo(new Vector2(world.XOf(spring), world.ZOf(spring)), 0.45f);
-                break;
-            case Key.F11:
-                var window = GetWindow();
-                window.Mode = window.Mode == Window.ModeEnum.Fullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
-                break;
+            if (!Busy)
+            {
+                _home = null;
+                _crowd.Selected.Clear();
+            }
+            SetMode(null, false);
+        }
+        else if (key == keys.Spring && _camera.Pick(_mouse) is { } hit)
+        {
+            var spot = _planet.Wrap(_planet.Focus + hit);
+            _match.Send(Command.Spring(Player, Mathf.RoundToInt(spot.X), Mathf.RoundToInt(spot.Y)));
+        }
+        else if (key == keys.NextSpring && _match.Match.World.Water.Springs.Count > 0)
+        {
+            var world = _match.Match.World;
+            int spring = world.Water.Springs[_nextSpring++ % world.Water.Springs.Count];
+            _camera.GlideTo(new Vector2(world.XOf(spring), world.ZOf(spring)), Look.Now.Camera.SpringZoom);
+        }
+        else if (key == keys.Fullscreen)
+        {
+            var window = GetWindow();
+            window.Mode = window.Mode == Window.ModeEnum.Fullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
         }
     }
 }

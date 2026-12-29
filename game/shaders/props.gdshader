@@ -7,6 +7,10 @@ uniform bool glow = false;
 uniform float size = 1.0;
 
 void vertex() {
+	// White parts take the instance colour; above one, everything does.
+	if (INSTANCE_CUSTOM.a > 1.5 || min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.99) {
+		COLOR.rgb *= INSTANCE_CUSTOM.rgb;
+	}
 	// The instance origin is a flat world position; each object bends as a rigid body.
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vec3 local = (VERTEX - origin) * size;

@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace Tappa0;
+namespace Stage0;
 
 /// <summary>Throwaway crowd: straight-line movement with obstacle dodging, no real pathfinding.</summary>
 public sealed class Units

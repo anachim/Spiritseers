@@ -1,489 +1,487 @@
 # Spiritseers: Rise of the Tribes
 
-Documento di design. Ultimo aggiornamento: 28 dicembre 2026.
+Design document. Last updated: 29 December 2026.
 
-RTS in cui ogni tribù è guidata da uno **Spiritseer**, che unisce lo sciamano di *Populous: The
-Beginning* e il thinker di *Kainga*. Incontra gli spiriti, ne riceve visioni e decide se
-**insegnarle** alla tribù (tecnologia) o **legarle** a sé (incantesimo).
+An RTS where every tribe is led by a **Spiritseer**, who joins the shaman of *Populous: The Beginning* and
+the thinker of *Kainga*. They meet the spirits, receive visions from them, and decide whether to **teach** each
+vision to the tribe (technology) or **bind** it to themselves (spell).
 
-**Come leggere il documento**
+**How to read this document**
 
-- **[P]** fa parte del prototipo. **[G]** arriva con il gioco completo.
-- **[?]** è una scelta mai confermata esplicitamente: vale finché non la cambiamo.
-- Tutti i **numeri** sono valori di partenza da provare, non decisioni.
+- **[P]** is part of the prototype. **[G]** comes with the full game.
+- **[?]** is a choice never explicitly confirmed: it holds until we change it.
+- All **numbers** are starting values to try out, not decisions. The real ones live in `data/`.
 
-## 1. Principi
+## 1. Principles
 
-Quando una regola nuova è in dubbio, si controlla contro questi cinque punti.
+When a new rule is in doubt, it is checked against these five points.
 
-1. **Rallentare sì, bloccare mai.** Barriere, scelte sbagliate e sconfitte parziali costano tempo e
-   risorse, mai la possibilità di giocare.
-2. **La fortuna del seed non decide la partita.** Tutto ciò che serve è garantito a tutti.
-3. **Lo Spiritseer è in un posto solo.** Se esplora non difende, se combatte non medita.
-4. **Base semplice, varietà dagli spiriti.** La complessità arriva poco alla volta.
-5. **Una regola sola per molti casi.** Se una meccanica richiede eccezioni, va semplificata.
+1. **Slow down yes, block never.** Barriers, wrong choices and partial defeats cost time and resources, never
+   the chance to play.
+2. **The luck of the seed does not decide the match.** Everything needed is guaranteed to everyone.
+3. **The Spiritseer is in one place only.** Exploring means not defending, fighting means not meditating.
+4. **Simple base, variety from the spirits.** Complexity arrives a little at a time.
+5. **One rule for many cases.** If a mechanic needs exceptions, it must be simplified.
 
-## 2. Lo Spiritseer [P]
+## 2. The Spiritseer [P]
 
-- È unico per tribù e si controlla direttamente.
-- Visita i luoghi sacri, medita al santuario del villaggio, sceglie le visioni, lancia incantesimi.
-- È fragile: resta fermo mentre lancia.
+- There is one per tribe, controlled directly.
+- They visit sacred places, meditate at the village shrine, choose visions and cast spells.
+- They are fragile: they stand still while casting.
 
-### Successione
+### Succession
 
-- Alla morte parte un'attesa di 30 secondi, che cresce a ogni morte fino a 90.
-- Il giocatore sceglie **in quale casa** si risveglia il successore. Non c'è un punto fisso, quindi
-  non esiste lo spawn kill.
-- Il successore eredita Armonia, rami e scelte: appartengono alla tribù.
-- La morte costa un po' di Armonia e le visioni non ancora scelte. [?]
-- Senza Spiritseer non si vede l'Armonia, non si medita e non si lanciano incantesimi. In quel
-  periodo **non si perdono livelli**.
+- Death starts a wait of 30 seconds, growing with each death up to 90.
+- The player chooses **in which house** the successor awakens. There is no fixed point, so spawn killing does
+  not exist.
+- The successor inherits Harmony, branches and choices: they belong to the tribe.
+- Death costs a little Harmony and the visions not yet chosen. [?]
+- Without a Spiritseer, Harmony cannot be seen, and there is no meditation or spell casting. During that time
+  **no levels are lost**.
 
-## 3. Spiriti e visioni
+## 3. Spirits and visions
 
-### Patrono [P]
+### Patron [P]
 
-Si sceglie nella lobby ed è il primo spirito della tribù. Non esistono popoli con bonus propri: a
-distinguere le tribù sono il patrono e gli spiriti incontrati. Più giocatori possono avere lo stesso
-patrono.
+Chosen in the lobby, it is the tribe's first spirit. There are no peoples with bonuses of their own: what sets
+tribes apart is their patron and the spirits they meet. Several players may have the same patron.
 
-Vicino alla partenza c'è un piccolo elemento legato al patrono (un'altura per l'Orso, una sorgente
-per la Lontra). Nessuna visione di primo livello deve richiedere un terreno particolare.
+Near the start there is a small feature linked to the patron (a rise for the Bear, a spring for the Otter). No
+first-level vision may require a particular terrain.
 
-### Uno spirito, tanti luoghi [P]
+### One spirit, many places [P]
 
-Lo spirito è uno, i luoghi sacri sono porte verso di lui. **I luoghi si visitano, non si abitano:** una
-tribù può giocare con una sola base.
+The spirit is one, and sacred places are doors to it. **Places are visited, not lived in:** a tribe can play
+with a single base.
 
-1. Lo Spiritseer medita sul luogo **una volta sola**, circa 30 secondi.
-2. Il ramo dello spirito si apre per sempre, e lo spirito compare nel **santuario del villaggio**.
-3. Meditazione, preghiere, offerte, visioni e riti avvengono tutti lì, per ogni spirito.
+1. The Spiritseer meditates at the place **only once**, for about 30 seconds.
+2. The spirit's branch opens forever, and the spirit appears in the **village shrine**.
+3. Meditation, prayers, offerings, visions and rites all happen there, for every spirit.
 
-Il santuario del villaggio esiste dall'inizio con il patrono e, se distrutto, si può ricostruire.
+The village shrine exists from the start with the patron and can be rebuilt if destroyed.
 
-**Totem.** Dopo la visita, sul luogo resta il totem della tribù, che accelera Armonia e mana. Non
-richiede edifici, lavoratori o rifornimenti. Il nemico lo sostituisce portando lì il suo Spiritseer.
-Chi lo perde perde **solo il bonus**: ramo, visioni e Armonia restano.
+**Totem.** After the visit the tribe's totem stays at the place, and speeds up Harmony and mana. It needs no
+buildings, workers or supplies. An enemy replaces it by bringing their own Spiritseer there. Whoever loses it
+loses **only the bonus**: branch, visions and Harmony stay.
 
-Tutti possono visitare lo stesso luogo e aprire il ramo, ma il totem è di una tribù alla volta. Un
-secondo luogo dello stesso spirito **non dà un secondo ramo**, solo un altro totem.
+Everyone can visit the same place and open the branch, but the totem belongs to one tribe at a time. A second
+place of the same spirit **does not give a second branch**, only another totem.
 
-| Totem | Velocità |
+| Totems | Speed |
 |---|---|
 | 0 | 100% |
 | 1 | 150% |
 | 2 | 175% |
 | 3 | 185% |
 
-Per l'Armonia contano i totem dello stesso spirito, per il mana contano tutti.
+Harmony counts the totems of the same spirit, mana counts all of them.
 
-Restare in base ed espandersi sono **due strategie valide**: la prima è più lenta ma sicura e arriva
-alle stesse visioni, la seconda accelera ma espone lo Spiritseer.
+Staying at the base and expanding are **two valid strategies**: the first is slower but safe and reaches the
+same visions, the second is faster but exposes the Spiritseer.
 
-### Armonia [P]
+### Harmony [P]
 
-Funziona allo stesso modo per ogni spirito.
+It works the same way for every spirit.
 
-- **Sale** con la meditazione dello Spiritseer, le preghiere e le offerte al santuario del villaggio.
-- **Scende** se si abusa degli incantesimi di quello spirito, se muore lo Spiritseer o se il santuario
-  del villaggio viene danneggiato.
-- **Ha un massimo**: più totem fanno arrivare prima, non più in alto.
-- Prima di perdere un livello c'è sempre un **preavviso**.
+- **It rises** with the Spiritseer's meditation, and with prayers and offerings at the village shrine.
+- **It falls** if that spirit's spells are abused, if the Spiritseer dies, or if the village shrine is damaged.
+- **It has a maximum**: more totems get there sooner, not higher.
+- There is always a **warning** before a level is lost.
 
-Se si perde un livello:
+When a level is lost:
 
-- gli incantesimi di quel livello si bloccano
-- ciò che è già costruito continua a funzionare, ma non se ne può costruire altro
-- risalendo tornano **le stesse scelte**, senza riscegliere
+- the spells of that level are locked
+- what is already built keeps working, but no more of it can be built
+- climbing back returns **the same choices**, without choosing again
 
-### Visioni
+### Visions
 
-Ogni livello di Armonia propone **3 visioni, una per categoria** (economia, guerra, movimento). Se ne
-prende una e se ne sceglie il volto. **Ogni visione compare una volta sola.**
+Each level of Harmony offers **3 visions, one per category** (economy, war, movement). One is taken, and its
+face is chosen. **Each vision appears only once.**
 
-| | Livelli | Visioni per spirito | Prese | Effetti per spirito |
+| | Levels | Visions per spirit | Taken | Effects per spirit |
 |---|---|---|---|---|
 | **[P]** | 2 | 6 | 2 | 12 |
 | **[G]** | 3 | 9 | 3 | 18 |
 
-- A ogni partita cambia quale visione esce a quale livello. L'ordine è **uguale per tutti**.
-- Le proposte dei livelli successivi sono visibili in anticipo. [?]
-- Prima della conferma si vedono entrambi i volti, con gli effetti precisi.
+- Which vision appears at which level changes every match. The order is **the same for everyone**.
+- The offers of later levels can be seen in advance. [?]
+- Before confirming, both faces are shown with their exact effects.
 
-### I due volti
+### The two faces
 
-| | Insegnata | Legata |
+| | Taught | Bound |
 |---|---|---|
-| **Diventa** | Tecnologia | Incantesimo |
-| **Effetto** | Costante, per tutta la tribù | Forte e immediato, dove si trova lo Spiritseer |
-| **Si può cambiare** | No, è definitiva | Sì, con il Rito del Ripensamento |
+| **Becomes** | Technology | Spell |
+| **Effect** | Constant, for the whole tribe | Strong and immediate, where the Spiritseer is |
+| **Can be changed** | No, it is final | Yes, with the Rite of Rethinking |
 
-**Rito del Ripensamento.** Al santuario lo Spiritseer scioglie un incantesimo legato e sceglie di
-nuovo tra le visioni di quel livello, anche cambiando volto. È uno scambio, mai un'aggiunta. Costa
-mana e un po' di Armonia, ogni volta di più. Gli effetti già lanciati restano.
+**Rite of Rethinking.** At the shrine the Spiritseer releases a bound spell and chooses again among the visions
+of that level, even changing face. It is an exchange, never an addition. It costs mana and a little Harmony,
+more each time. Effects already cast remain.
 
-Regola di bilanciamento: se in una visione un volto è sempre migliore dell'altro, la visione va
-cambiata.
+Balance rule: if one face of a vision is always better than the other, the vision must be changed.
 
-### Orso (terra) [P]
+### Bear (earth) [P]
 
-| Visione | Categoria | Insegnata | Legata |
+| Vision | Category | Taught | Bound |
 |---|---|---|---|
-| **Terrazze** | Economia | Coltivare sui pendii | Spianare subito un'area |
-| **Cava** | Economia | Più pietra per lavoratore | Far affiorare nuova roccia |
-| **Baluardo** | Guerra | Mura di pietra | Muro di roccia istantaneo |
-| **Frana** | Guerra | Massi da far rotolare a valle | Terremoto |
-| **Passo** | Movimento | Strade veloci, rampe più rapide | Alzare o abbassare il terreno |
-| **Ponte** | Movimento | Ponti di pietra | Lingua di terra che emerge dal mare |
+| **Terraces** | Economy | Farm on slopes | Level an area at once |
+| **Quarry** | Economy | More stone per worker | Bring new rock to the surface |
+| **Bulwark** | War | Stone walls | Instant rock wall |
+| **Landslide** | War | Boulders to roll downhill | Earthquake |
+| **Pass** | Movement | Fast roads, quicker ramps | Raise or lower the ground |
+| **Bridge** | Movement | Stone bridges | A strip of land rising from the sea |
 
-### Lontra (acqua) [P]
+### Otter (water) [P]
 
-| Visione | Categoria | Insegnata | Legata |
+| Vision | Category | Taught | Bound |
 |---|---|---|---|
-| **Pioggia** | Economia | Campi irrigati | Pioggia sui raccolti |
-| **Sorgente** | Economia | Pozzi, villaggi più popolosi | Far sgorgare uno stagno |
-| **Piena** | Guerra | Fossati allagati | Inondazione temporanea |
-| **Nebbia** | Guerra | Imboscate | Banco di nebbia che nasconde le truppe |
-| **Corrente** | Movimento | Barche | Guado temporaneo |
-| **Fango** | Movimento | Passerelle, niente rallentamenti | Pantano che blocca i nemici |
+| **Rain** | Economy | Irrigated fields | Rain on the crops |
+| **Spring** | Economy | Wells, more populous villages | Make a pond well up |
+| **Flood** | War | Flooded moats | Temporary flood |
+| **Mist** | War | Ambushes | A bank of fog that hides troops |
+| **Current** | Movement | Boats | Temporary ford |
+| **Mud** | Movement | Boardwalks, no slowdowns | A mire that stops enemies |
 
-### Altri spiriti [G]
+### Other spirits [G]
 
-| Spirito | Tema | Incantesimi possibili |
+| Spirit | Theme | Possible spells |
 |---|---|---|
-| **Falco** | Vento | Tornado, fulmine |
-| **Salamandra** | Fuoco | Vulcano, pioggia di fuoco |
-| **Gufo** | Inganno | Ipnosi, invisibilità |
+| **Falcon** | Wind | Tornado, lightning |
+| **Salamander** | Fire | Volcano, rain of fire |
+| **Owl** | Deceit | Hypnosis, invisibility |
 
-**Manifestazione del patrono.** Al massimo dell'Armonia si evoca per poco tempo lo spirito in forma
-gigante. Una sola carica, lentissima da riempire.
+**Manifestation of the patron.** At the peak of Harmony the spirit is summoned for a short time in giant form. A
+single charge, very slow to fill.
 
-## 4. Incantesimi [P]
+## 4. Spells [P]
 
-### Cariche
+### Charges
 
-Il mana riempie da solo gli incantesimi, ognuno con un numero massimo di cariche. Non esiste una
-riserva di mana da accumulare. Il giocatore può mettere in pausa un incantesimo per caricare prima gli
-altri.
+Mana fills spells on its own, each with a maximum number of charges. There is no pool of mana to hoard. The
+player can pause a spell to charge the others first.
 
-### Incantesimi base
+### Base spells
 
-Tutti li hanno dall'inizio. Sono deboli, non migliorano con l'Armonia, non modificano terreno né acqua
-e non si perdono mai.
+Everyone has them from the start. They are weak, do not improve with Harmony, do not change terrain or water,
+and are never lost.
 
-| Incantesimo | Effetto | Cariche |
+| Spell | Effect | Charges |
 |---|---|---|
-| **Sciame** | Disperde i nemici, pochi danni, interrompe i Preti | 4 |
-| **Soffio** | Colpo a corto raggio che ferisce e sbalza | 4 |
-| **Occhio** | Rivela per poco una zona nella nebbia | 2 |
-| **Vigore** | Unità alleate più veloci per un po'; risveglia chi ascolta un Prete | 2 |
-| **Richiamo** | Converte subito un gruppetto di Erranti | 2 |
+| **Swarm** | Scatters enemies, little damage, interrupts Priests | 4 |
+| **Gust** | Short-range hit that wounds and throws back | 4 |
+| **Eye** | Briefly reveals an area in the fog | 2 |
+| **Vigour** | Allied units are faster for a while; wakes whoever is listening to a Priest | 2 |
+| **Call** | Instantly converts a small group of Wanderers | 2 |
 
-Con 4 visioni legate si arriva a **9 incantesimi**, sui tasti da 1 a 9.
+With 4 bound visions this makes **9 spells**, on keys 1 to 9.
 
-### Regole comuni
+### Common rules
 
-- Breve preavviso visibile prima dell'effetto.
-- Gli incantesimi colpiscono anche le proprie unità.
-- Ci si ispira a *Populous* solo per le idee di gioco: nomi caratteristici, icone, suoni e grafica
-  sono originali.
+- A short visible warning before the effect.
+- Spells also hit one's own units.
+- *Populous* is an inspiration for game ideas only: distinctive names, icons, sounds and graphics are original.
 
-## 5. Economia e popolazione
+## 5. Economy and population
 
-### Risorse [P]
+### Resources [P]
 
-| Risorsa | Da dove | Uso |
+| Resource | Where from | Use |
 |---|---|---|
-| **Cibo** | Campi, raccolta | Crescita e mantenimento |
-| **Legno** | Alberi | Case, zattere, palizzate |
-| **Pietra** | Rocce | Edifici avanzati, difese |
-| **Mana** | Tutti gli abitanti, molto di più chi prega; totem | Incantesimi e riti |
+| **Food** | Fields, gathering | New people, training, offerings |
+| **Wood** | Trees | Houses, rafts, palisades |
+| **Stone** | Rocks | Advanced buildings, defences |
+| **Mana** | Everyone, much more from those who pray; totems | Spells and rites |
 
-- Cibo, legno e pietra sono garantiti vicino a ogni partenza e non finiscono mai del tutto: gli alberi
-  ricrescono, una cava esaurita rende lentamente.
-- Si trasportano fisicamente ai depositi. [?]
+- Food, wood and stone are guaranteed near every start and never run out completely: trees grow back, an
+  exhausted quarry yields slowly.
+- They are physically carried to the nearest store. Any number of stores can be built, and the stock is shared.
+  The **depot** takes everything; **granary**, **woodshed** and **stoneyard** take one resource each, at half the
+  price, to be placed beside where it is gathered.
 
-### Materiali degli spiriti [G]
+### Spirit materials [G]
 
-Aprendo il ramo di uno spirito affiora un giacimento **vicino al villaggio**. È un luogo fisico, da
-difendere. Sono la prima aggiunta dopo il prototipo.
+Opening a spirit's branch brings a deposit to the surface **near the village**. It is a physical place, to be
+defended. These are the first addition after the prototype.
 
-| Spirito | Materia prima | Ricetta | Materiale |
+| Spirit | Raw material | Recipe | Material |
 |---|---|---|---|
-| **Orso** | Ferro | Ferro + legno | Metallo |
-| **Lontra** | Argilla | Argilla + legno | Ceramica |
-| **Falco** | Lana | Lana + cibo | Tessuto |
-| **Salamandra** | Zolfo | Zolfo + legno | Polvere da sparo |
-| **Gufo** | Da definire | | |
+| **Bear** | Iron | Iron + wood | Metal |
+| **Otter** | Clay | Clay + wood | Ceramic |
+| **Falcon** | Wool | Wool + food | Cloth |
+| **Salamander** | Sulphur | Sulphur + wood | Gunpowder |
+| **Owl** | To be defined | | |
 
-Due materiali diversi sbloccano un'unità o un edificio speciale:
+Two different materials unlock a special unit or building:
 
-| Combinazione | Sblocca |
+| Combination | Unlocks |
 |---|---|
-| Metallo + polvere | Cannoni |
-| Ceramica + polvere | Granate |
-| Tessuto + polvere | Razzi |
-| Metallo + ceramica | Armature d'acciaio al crogiolo |
+| Metal + gunpowder | Cannons |
+| Ceramic + gunpowder | Grenades |
+| Cloth + gunpowder | Rockets |
+| Metal + ceramic | Crucible steel armour |
 
-Limite: **una sola lavorazione**. Le combinazioni consumano i materiali, senza creare altre risorse. I
-materiali servono per versioni migliori, mai per le cose essenziali.
+Limit: **one processing step only**. Combinations consume materials without creating further resources. Materials
+are for better versions, never for the essentials.
 
-### Popolazione [P]
+### Population [P]
 
-- Le case generano abitanti se ci sono posto e cibo. Più il villaggio è pieno, più si rallenta.
-- **Il cibo è l'unico bisogno.** Se finisce nessuno muore: si fermano le nascite e tutti lavorano più
-  lentamente.
-- Ogni abitante **lavora, combatte o prega**. È la scelta economica centrale.
-- Guerrieri, Frombolieri e Preti nascono da un abitante che si addestra.
-- Il limite normale sono case e cibo. Esiste un massimo tecnico alto, modificabile nella lobby.
+- **Food is spent only for a purpose**, never by itself over time. There is no hunger.
+- One person looks after each house: they take one food from a store, bring it home, and after 20 seconds a new
+  person is born, if there is room. If nobody was sent, the house calls someone idle.
+- Everyone either **works, fights or prays**. This is the central economic choice.
+- Warriors, Slingers and Priests come from a villager who trains.
+- The normal limits are houses and food. There is a high technical maximum, adjustable in the lobby.
 
-### Set iniziali [G] [?]
+### Starting sets [G] [?]
 
-Stesso valore in punti, distribuito diversamente. Cambiano l'apertura, non le regole. Nel prototipo
-tutti iniziano con 5 lavoratori.
+Same value in points, spread differently. They change the opening, not the rules. In the prototype everyone
+starts with 5 workers.
 
-| Set | Contenuto |
+| Set | Content |
 |---|---|
-| **Coloni** | 5 lavoratori |
-| **Predoni** | 3 lavoratori, 2 guerrieri |
-| **Nomadi** | 3 lavoratori, 1 esploratore, zattera pronta |
-| **Devoti** | 4 lavoratori, qualche carica già pronta |
+| **Settlers** | 5 workers |
+| **Raiders** | 3 workers, 2 warriors |
+| **Nomads** | 3 workers, 1 scout, a raft ready |
+| **Devout** | 4 workers, a few charges ready |
 
-### Erranti [P]
+### Wanderers [P]
 
-Gruppetti neutrali senza tribù. Il Richiamo li converte subito, un Prete uno alla volta. Stesso numero
-vicino a ogni partenza, più alcuni contesi; pochi altri arrivano durante la partita. Contano nella
-popolazione.
+Small neutral groups without a tribe. The Call converts them at once, a Priest one at a time. The same number
+near every start, plus some contested ones; a few more arrive during the match. They count towards the
+population.
 
-## 6. Controllo [P]
+## 6. Control [P]
 
-- **Niente stendardi.**
-- Chi è libero lavora da solo secondo le **priorità** (per esempio 6 al cibo, 3 al legno, 4 in
-  preghiera). Un progetto di casa richiama i lavoratori liberi più vicini.
-- **L'ordine diretto vince sempre**, su una singola unità o un gruppo. Finito l'ordine, il lavoratore
-  torna alle priorità.
-- Le unità militari si muovono solo su ordine. Si difendono da sole, ma non inseguono lontano.
-- Comandi: muovi, attacca, attacca avanzando, tieni la posizione, ritirati.
+- **No banners.**
+- **No priorities or percentages.** We tried them and dropped them: orders are given to people.
+- Whoever has no job is **idle** and stays put. A counter shows the idle people and selects them all.
+- Sent to a resource or a field, a person **works there until told otherwise**. If the tree runs out, they move
+  to the one beside it. Later, prayer at the shrine will work the same way.
+- A building site calls up to 3 **idle** people nearby. If wood is missing, the builders cut what is needed and
+  no more. Whoever already has a job is never moved.
+- Every house has a **rally point**: newborns go there, and start working if there is a resource or a field.
+- Military units move only when ordered. They defend themselves, but do not chase far.
+- Commands: move, attack, attack-move, hold position, retreat.
 
-## 7. Combattimento [P]
+## 7. Combat [P]
 
-| Unità | Batte | Perde contro |
+| Unit | Beats | Loses to |
 |---|---|---|
-| **Guerriero** | Fromboliere, se lo raggiunge; edifici | Prete |
-| **Fromboliere** | Prete, da lontano | Guerriero |
-| **Prete** (nome provvisorio) | Guerriero | Fromboliere |
+| **Warrior** | Slinger, once in reach; buildings | Priest |
+| **Slinger** | Priest, from afar | Warrior |
+| **Priest** (working name) | Warrior | Slinger |
 
-I lavoratori si difendono, ma sono deboli.
+Workers defend themselves, but are weak.
 
-### Terreno
+### Terrain
 
-- Dall'alto si tira più lontano e si colpisce più forte.
-- In salita si avanza e si combatte peggio.
-- Chi viene sbalzato da un pendio si ferisce, chi finisce in acqua profonda annega.
+- From above, shots go farther and hit harder.
+- Uphill, advancing and fighting are worse.
+- Whoever is thrown off a slope gets hurt, whoever ends up in deep water drowns.
 
-### Il Prete
+### The Priest
 
-- **Canta** restando fermo. Tutti i nemici a portata si siedono dopo circa 2 secondi.
-- Si convertono **uno alla volta**, circa uno ogni 3 secondi, dal più vicino.
-- Chi viene colpito mentre ascolta si risveglia.
-- **Il danno non interrompe il canto.** Lo interrompono morte, spinte, Sciame, crollo della torre e
-  movimento. Chi non è ancora convertito si rialza.
-- Preti alleati: ognuno converte per conto suo, quindi in tre si va tre volte più veloci.
-- Preti nemici: ognuno ne tiene impegnato uno, e i due impegnati non convertono.
-- Immuni al canto: Preti e Spiritseer.
-- La gittata del Fromboliere supera la portata del canto a terra. 4 Frombolieri abbattono un Prete in
-  circa 6 secondi.
-- I convertiti possono superare i posti nelle case, ma fermano le nascite.
-- In preghiera al santuario vale più di un abitante comune.
+- **Chants** while standing still. All enemies in range sit down after about 2 seconds.
+- They are converted **one at a time**, about one every 3 seconds, starting from the closest.
+- Whoever is hit while listening wakes up.
+- **Damage does not interrupt the chant.** Death, pushes, Swarm, a collapsing tower and moving do. Whoever is not
+  yet converted stands up again.
+- Allied Priests: each converts on their own, so three are three times as fast.
+- Enemy Priests: each keeps one busy, and the two who are busy do not convert.
+- Immune to the chant: Priests and Spiritseers.
+- The Slinger's range exceeds that of a chant on the ground. 4 Slingers bring down a Priest in about 6 seconds.
+- Converts may exceed the places in the houses, but they stop births.
+- Praying at the shrine, a Priest is worth more than a common villager.
 
-### Torre
+### Tower
 
-Edificio base. Ospita un'unità: +50% di portata per un Prete, più gittata per un Fromboliere. Protegge
-dalla mischia finché è in piedi e rende più difficile colpire da lontano.
+A base building. It holds one unit: +50% range for a Priest, longer shots for a Slinger. It protects from melee
+as long as it stands, and makes hits from afar harder.
 
-## 8. Il mondo
+## 8. The world
 
-### Forma [P]
+### Shape [P]
 
-Un solo pianeta **senza bordi**: uscendo da est si rientra da ovest, e lo stesso da nord a sud.
+A single planet **without borders**: leaving from the east means coming back from the west, and the same from
+north to south.
 
-Nella simulazione è una griglia piana con i lati collegati. Il pianeta è un effetto grafico: si disegna
-la parte di mondo attorno al punto inquadrato e la si piega a sfera. Verso il bordo del disco le forme
-risultano un po' deformate.
+In the simulation it is a flat grid with its sides joined. The planet is a visual effect: the part of the world
+around the focused point is drawn and bent into a sphere. Towards the edge of the disc shapes look slightly
+distorted.
 
 ### Camera [P]
 
-Lo zoom decide anche inclinazione e curvatura.
+Zoom also decides tilt and curvature.
 
-| Zoom | Vista |
+| Zoom | View |
 |---|---|
-| **Vicino** | Circa 30°, orizzonte appena curvo |
-| **Medio** | Circa 50°, vista normale di gioco |
-| **Lontano** | Il pianeta intero, da ruotare trascinandolo |
+| **Near** | About 30°, barely curved horizon |
+| **Middle** | About 50°, the normal game view |
+| **Far** | The whole planet, turned by dragging it |
 
-Rotazione orizzontale libera, con un tasto per tornare a nord. Minimappa per la faccia nascosta. Niente
-vista laterale pura.
+Free horizontal rotation, with a key to go back to north. A minimap for the hidden side. No pure side view.
 
-### Terreno [P]
+### Terrain [P]
 
-Mappa delle altezze con valori **interi**, circa un metro per cella.
+A height map with **integer** values, about one metre per cell.
 
-| Pendenza | Movimento | Costruzione |
+| Slope | Movement | Building |
 |---|---|---|
-| **Lieve** | Normale | Sì |
-| **Media** | Lento in salita | Solo con le terrazze |
-| **Ripida** | Impossibile a piedi | No |
+| **Gentle** | Normal | Yes |
+| **Medium** | Slow uphill | Only with terraces |
+| **Steep** | Impossible on foot | No |
 
-- Il mare ha un livello fisso e non si esaurisce. Il resto dell'acqua è una **quantità per cella** che scorre
-  verso il basso: uno scavo si allaga **solo se è collegato all'acqua**, e si riempie dal fondo.
-- L'acqua corre tanto più in fretta quanto più grandi sono salto e profondità. Per 30 metri di canale: circa
-  20 secondi se è profondo mezzo metro, 6 a tre metri, 5 a sei metri. Una persona ne impiega 7 o 8.
-- Le **sorgenti** in montagna creano fiumi, laghi in quota e cascate, senza regole a parte.
-- Il terreno assorbe solo i veli d'acqua sottili, e lentamente: un fiume perde circa il 10% lungo la discesa.
-- Una diga trattiene l'acqua, che si accumula e poi la scavalca nel punto più basso.
-- Fino a circa 40 cm d'acqua si **guada**; oltre non si passa a piedi.
-- Se cambia il terreno sotto un edificio, le piccole variazioni non hanno effetto, le medie
-  danneggiano, le forti fanno crollare.
-- Le unità scivolano dai pendii troppo ripidi.
-- Niente grotte o strapiombi. I ponti sono oggetti speciali.
+- The sea has a fixed level and never runs out. All other water is an **amount per cell** that flows downwards: a
+  pit floods **only if it is connected to water**, and it fills from the bottom.
+- Water runs faster the greater the drop and the depth. For 30 metres of channel: about 20 seconds at half a
+  metre deep, 6 at three metres, 5 at six metres. A person takes 7 or 8.
+- **Springs** in the mountains create rivers, high lakes and waterfalls, without separate rules.
+- The ground soaks up only thin films of water, and slowly: a river loses about 10% along its descent.
+- A dam holds back water, which builds up and then spills over at the lowest point.
+- Up to about 40 cm of water can be **forded**; beyond that there is no crossing on foot.
+- When the ground under a building changes, small variations have no effect, medium ones damage it, large ones
+  bring it down.
+- Units slide down slopes that are too steep.
+- No caves or overhangs. Bridges are special objects.
 
-### Mai bloccati [P]
+### Never blocked [P]
 
-Tutti, dal primo minuto, possono:
+Everyone, from the first minute, can:
 
-- **scavare una rampa** in qualunque pendio (1-2 minuti con 5 lavoratori)
-- **costruire una zattera** lenta, per lo Spiritseer e pochi compagni
-- coltivare campi semplici, costruire palizzate e torri, addestrare le tre unità militari
+- **dig a ramp** in any slope (1-2 minutes with 5 workers)
+- **build a raft**, slow, for the Spiritseer and a few companions
+- farm simple fields, build palisades and towers, train the three military units
 
-Prova di bilanciamento: **un giocatore senza visioni deve poter ancora vincere**, con più fatica.
+Balance test: **a player without visions must still be able to win**, with more effort.
 
-**Rito di evocazione. [?]** Al santuario, con molto mana, si chiama uno spirito senza raggiungerlo. È
-l'ultima risorsa se il nemico presidia i luoghi con le truppe.
+**Rite of summoning. [?]** At the shrine, with a lot of mana, a spirit is called without reaching it. It is the
+last resort when the enemy guards the places with troops.
 
-### Luoghi sacri [P]
+### Sacred places [P]
 
-- L'area attorno non si può modificare e non ci si può costruire. Ospita solo il totem.
-- Lo Spiritseer percepisce direzione e intensità degli spiriti attraverso la nebbia.
-- Dai luoghi partono 2-3 **sentieri degli spiriti**, visibili a chi li ha scoperti.
-- **[G]** Se tutti i sentieri sono murati, dopo un preavviso lo spirito ne riapre uno. Solo se murare
-  si rivela troppo conveniente.
+- The area around them cannot be reshaped or built on. It holds only the totem.
+- The Spiritseer senses the direction and strength of the spirits through the fog.
+- From each place 2-3 **spirit paths** lead out, visible to whoever has discovered them.
+- **[G]** If all paths are walled off, after a warning the spirit reopens one. Only if walling proves too
+  convenient.
 
-### Generazione delle mappe [P]
+### Map generation [P]
 
-La mappa si genera **dopo la scelta dei patroni** e viene verificata in automatico. Ogni giocatore ha:
+The map is generated **after the patrons are chosen** and checked automatically. Every player has:
 
-- lo stesso spazio edificabile e le stesse risorse iniziali
-- a distanza simile, un luogo di uno spirito **diverso dal proprio patrono**
-- lo stesso numero di Erranti vicini
+- the same buildable space and the same starting resources
+- at a similar distance, a place of a spirit **other than their own patron**
+- the same number of Wanderers nearby
 
-Al centro ci sono luoghi contesi a pari distanza, uno per ogni patrono in gioco. Il verificatore misura
-i tempi di arrivo e scarta le mappe squilibrate. **[G]** Mappe simmetriche per il competitivo.
+In the middle there are contested places at equal distance, one for each patron in play. The checker measures
+travel times and discards unbalanced maps. **[G]** Symmetrical maps for competitive play.
 
-### Nebbia [P]
+### Fog [P]
 
-| Stato | Cosa si vede |
+| State | What is seen |
 |---|---|
-| **Inesplorato** | Nuvole |
-| **Esplorato** | Terreno ed edifici come visti l'ultima volta |
-| **Visibile** | Tutto, in tempo reale |
+| **Unexplored** | Clouds |
+| **Explored** | Terrain and buildings as last seen |
+| **Visible** | Everything, in real time |
 
-- Tre opzioni nella lobby: **inesplorata**, **esplorata ma non visibile**, **tutto visibile**.
-- I percorsi usano solo il terreno conosciuto, così non rivelano cambiamenti mai visti.
-- I grandi incantesimi si notano anche nella nebbia. Gli alleati condividono la visuale.
+- Three lobby options: **unexplored**, **explored but not visible**, **all visible**.
+- Routes use only known terrain, so they do not reveal changes never seen.
+- Great spells are noticed even in the fog. Allies share their sight.
 
-## 9. Partita e vittoria
+## 9. Match and victory
 
-### Eliminazione [P]
+### Elimination [P]
 
-Una tribù è eliminata quando non ha **né abitanti né Spiritseer**. Con il solo Spiritseer si può
-rifondare. Una tribù ridotta a pochissimi e senza case viene rivelata a tutti.
+A tribe is eliminated when it has **neither people nor a Spiritseer**. With the Spiritseer alone it can be
+founded again. A tribe reduced to very few people and no houses is revealed to everyone.
 
-### Altre vittorie [G]
+### Other victories [G]
 
-Si attivano e combinano nella lobby, e le mod possono aggiungerne.
+They are enabled and combined in the lobby, and mods can add more.
 
-| Modalità | Obiettivo |
+| Mode | Goal |
 |---|---|
-| **Grande Rito** | Rito in un luogo sacro conteso, sacrificando risorse |
-| **Meraviglia** | Costruirla ovunque e difenderla |
-| **Re della collina** | Tenere un luogo sacro |
-| **Cattura la bandiera** | Rubare il totem nemico |
-| **Punti** | Punteggio più alto allo scadere del tempo |
-| **Risorse** | Raggiungere una quota |
+| **Great Rite** | A rite in a contested sacred place, sacrificing resources |
+| **Wonder** | Build it anywhere and defend it |
+| **King of the hill** | Hold a sacred place |
+| **Capture the flag** | Steal the enemy totem |
+| **Points** | Highest score when time runs out |
+| **Resources** | Reach a quota |
 
-| | Grande Rito | Meraviglia |
+| | Great Rite | Wonder |
 |---|---|---|
-| **Richiede** | Spiritseer presente, Armonia alta | Molti materiali e lavoratori |
-| **Durata** | Breve e intensa | Lunga |
-| **Si ferma** | Uccidendo o scacciando lo Spiritseer | Distruggendola |
+| **Requires** | Spiritseer present, high Harmony | Many materials and workers |
+| **Duration** | Short and intense | Long |
+| **Stopped by** | Killing or driving away the Spiritseer | Destroying it |
 
-Entrambi sono annunciati, visibili nella nebbia e con conto alla rovescia. Nessun singolo incantesimo
-può distruggere una Meraviglia.
+Both are announced, visible in the fog and shown with a countdown. No single spell can destroy a Wonder.
 
-### Giocatori
+### Players
 
-- **[P]** 1v1, contro l'IA o un'altra persona.
-- **[G]** Squadre libere, anche asimmetriche, e tutti contro tutti: fino a 8 supportati, 16
-  sperimentali. Nessun numero fisso nel codice. IA nei posti vuoti e al posto di chi si disconnette.
+- **[P]** 1v1, against the AI or another person.
+- **[G]** Free teams, even uneven ones, and free-for-all: up to 8 supported, 16 experimental. No fixed number in
+  the code. AI in empty slots and in place of whoever disconnects.
 
-## 10. Tecnica
+## 10. Technology
 
-### Scelte
+### Choices
 
-- **Motore: Godot con C#.** Licenza MIT, nessuna royalty. Confermato con l'esperimento della tappa 0.
-- **Simulazione separata**: libreria C# senza dipendenze da Godot, testabile da sola.
-- **Multiplayer lockstep deterministico**: in rete viaggiano solo i comandi.
-- **Dati esterni**: spiriti, visioni, unità ed edifici stanno in file dati. Il gioco base è esso stesso
-  una mod.
+- **Engine: Godot with C#.** MIT licence, no royalties. Confirmed by the stage 0 experiment.
+- **Separate simulation**: a C# library that does not depend on Godot and is tested on its own.
+- **Deterministic lockstep multiplayer**: only commands travel over the network.
+- **External data**: logic and values are kept apart. All values, spirits, visions, units and buildings live in
+  data files. The base game is itself a mod.
 
-### Regole della simulazione
+### Rules of the simulation
 
-- Solo interi o virgola fissa, mai `float` o `double`.
-- Casualità solo dal generatore con seed della partita.
-- Nessuna dipendenza da orologio, frame rate o ordine di iterazione non definito.
-- Checksum periodico dello stato, per scoprire subito le desincronizzazioni.
-- Tutte le distanze passano da funzioni che conoscono il mondo senza bordi.
+- Integers or fixed point only, never `float` or `double`.
+- Randomness only from the generator seeded with the match.
+- No dependence on clocks, frame rate or undefined iteration order.
+- A periodic checksum of the state, to discover desyncs at once.
+- All distances go through functions that know the borderless world.
 
-### Mod [G]
+### Mods [G]
 
-| Livello | Contenuto | Dove |
+| Level | Content | Where |
 |---|---|---|
-| **Dati** | Spiriti, visioni, unità, bilanciamento | Ovunque, se approvato |
-| **Mappe e grafica** | Mappe, modelli, suoni | Ovunque, se approvato |
-| **Script** | Regole e modalità nuove | Solo PC, in sandbox |
+| **Data** | Spirits, visions, units, balance | Everywhere, if approved |
+| **Maps and graphics** | Maps, models, sounds | Everywhere, if approved |
+| **Scripts** | New rules and modes | PC only, in a sandbox |
 
-Distribuzione prevista con **mod.io**, più eventualmente Steam Workshop. Condizioni, costi e supporto a
-Godot sono da verificare. La lobby controlla che tutti abbiano le stesse mod.
+Planned distribution through **mod.io**, and possibly Steam Workshop. Terms, costs and Godot support are still to
+be checked. The lobby checks that everyone has the same mods.
 
-### Piattaforme
+### Platforms
 
-Prima PC. Le console dopo: servono comandi pensati per il controller e, con Godot, un porting tramite
-terze parti.
+PC first. Consoles later: they need controls designed for a controller and, with Godot, a port through third
+parties.
 
-### Rischi
+### Risks
 
-| Rischio | Come lo affrontiamo |
+| Risk | How we face it |
 |---|---|
-| Troppe unità per Godot | Prova con 2.000 unità alla tappa 0 |
-| Selezione col mouse sul mondo curvo | Prova alla tappa 0 |
-| Desincronizzazioni | Checksum e test di ripetizione dal primo giorno |
-| Insegnare o legare non è una scelta interessante | È la domanda principale del prototipo |
-| Maphack, dato che ogni PC conosce tutta la partita | Accettato tra amici, limite per le classificate |
+| Too many units for Godot | Test with 2,000 units in stage 0 |
+| Mouse selection on a curved world | Test in stage 0 |
+| Desyncs | Checksums and replay tests from day one |
+| Teaching or binding is not an interesting choice | It is the main question of the prototype |
+| Map hacks, since every PC knows the whole match | Accepted among friends, a limit for ranked play |
 
-## 11. Punti aperti
+## 11. Open points
 
-**Da chiarire durante il prototipo**
+**To be settled during the prototype**
 
-1. Quanto deve durare la visita per sostituire un totem nemico? Proposta: come la prima, 30 secondi.
-2. Come pagano il mana i riti, ora che non c'è una riserva? Proposta: si caricano come un incantesimo.
-3. Cosa conta come "abuso" di un incantesimo per l'Armonia?
-4. Costi di edifici, unità e offerte.
+1. How long must a visit last to replace an enemy totem? Proposal: like the first one, 30 seconds.
+2. How do rites pay for mana, now that there is no pool? Proposal: they charge like a spell.
+3. What counts as "abusing" a spell, for Harmony?
+4. Costs of buildings, units and offerings.
 
-**Più avanti**
+**Later on**
 
-5. Durata obiettivo di una partita.
-6. Quanti rami può aprire al massimo una tribù con 5 o più spiriti?
-7. Cosa condividono gli alleati, oltre alla visuale e ai materiali.
-8. Livelli di difficoltà dell'IA.
-9. Stile grafico, ambientazione e storia.
-10. Nome definitivo del Prete (per esempio "Cantore").
+5. Target length of a match.
+6. How many branches can a tribe open at most, with 5 or more spirits?
+7. What allies share, besides sight and materials.
+8. AI difficulty levels.
+9. Art style, setting and story.
+10. Final name of the Priest (for example "Chanter").

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace Tappa0;
+namespace Stage0;
 
 public partial class Main : Node3D
 {
@@ -108,21 +108,21 @@ public partial class Main : Node3D
         _status = AddLabel(ui, new Vector2(16, 12));
         _help = AddLabel(ui, new Vector2(16, 44));
         _help.Text = """
-            Rotella: zoom, dal villaggio al pianeta
-            WASD o frecce: muovi
-            Tasto destro trascinato: sposta o ruota il pianeta
-            Q / E o tasto centrale trascinato: ruota la vista
-            Doppio clic: scendi in quel punto
-            N: torna a nord     V: vai al villaggio sul confine
-            B: mostra il confine del mondo
-            F: movimento ai bordi dello schermo
-            F11: schermo intero     H: nascondi questo testo
+            Wheel: zoom, from the village to the planet
+            WASD or arrows: move
+            Right button drag: move or turn the planet
+            Q / E or middle button drag: turn the view
+            Double click: go down to that place
+            N: back to north     V: go to the village on the border
+            B: show the border of the world
+            F: move at the edges of the screen
+            F11: full screen     H: hide this text
 
-            Clic o riquadro: seleziona     Clic destro: manda le unità
-            U: 2.000 o 5.000 unità
-            J: vai alla cascata
-            K: crea una sorgente (Maiusc+K le toglie)
-            T: pennello (clic alza, Maiusc+clic abbassa, Ctrl+rotella dimensione)
+            Click or box: select     Right click: send the units
+            U: 2,000 or 5,000 units
+            J: go to the waterfall
+            K: create a spring (Shift+K removes them)
+            T: brush (click raises, Shift+click lowers, Ctrl+wheel changes its size)
             """;
         BuildTools(ui);
     }
@@ -209,7 +209,7 @@ public partial class Main : Node3D
             _marker.Multimesh.SetInstanceTransform(0, new Transform3D(
                 Basis.FromScale(Vector3.One * size), new Vector3(p.X, _planet.SurfaceAt(p), p.Y)));
         }
-        _status.Text = $"{Engine.GetFramesPerSecond()} fps    centro {_planet.Focus.X:0}, {_planet.Focus.Y:0}    zoom {_zoom * 100:0}%" + ToolsStatus();
+        _status.Text = $"{Engine.GetFramesPerSecond()} fps    centre {_planet.Focus.X:0}, {_planet.Focus.Y:0}    zoom {_zoom * 100:0}%" + ToolsStatus();
     }
 
     private static float Axis(Key a, Key b) =>
@@ -417,9 +417,9 @@ public partial class Main : Node3D
 
             foreach (var (name, focus, zoom, yaw) in new (string, Vector2, float, float)[]
                      {
-                         ("1-vicino", new(0, 0), 0.05f, 0.5f), ("2-medio", new(0, 0), 0.35f, 0.5f),
-                         ("3-alto", new(0, 0), 0.6f, 0.5f), ("4-transizione", new(0, 0), 0.8f, 0.5f),
-                         ("5-pianeta", new(0, 0), 1f, 0f), ("6-montagna", peakPosition + new Vector2(0, 30), 0.3f, 0f),
+                         ("1-near", new(0, 0), 0.05f, 0.5f), ("2-middle", new(0, 0), 0.35f, 0.5f),
+                         ("3-high", new(0, 0), 0.6f, 0.5f), ("4-transition", new(0, 0), 0.8f, 0.5f),
+                         ("5-planet", new(0, 0), 1f, 0f), ("6-mountain", peakPosition + new Vector2(0, 30), 0.3f, 0f),
                      })
             {
                 SetView(focus, zoom, yaw);
@@ -430,7 +430,7 @@ public partial class Main : Node3D
             }
             _terrain.SetShaderParameter("show_border", true);
             SetView(new Vector2(0, 0), 0.35f, 0.5f);
-            await Shot("7-confine");
+            await Shot("7-border");
             GetTree().Quit();
         }
         catch (Exception error)

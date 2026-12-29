@@ -111,7 +111,7 @@ public class MovementTests
     [InlineData(3)]
     public void Nobody_ever_walks_into_water_or_through_a_cliff(ulong seed)
     {
-        var match = new Match(new MatchSetup(seed, 7, 40));
+        var match = new Match(new MatchSetup(seed, 7, 40), Make.Rules);
         var random = new DeterministicRandom(seed);
         for (int tick = 0; tick < 800; tick++)
         {

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "depot",
+    "halfSize": 1, "walkable": false, "health": 100,
+    "wood": 4, "buildSeconds": 20, "firstIsFree": true,
+    "places": 5, "birthFood": 0, "birthSeconds": 0,
+    "stores": ["food", "wood", "stone"],
+    "farmers": 0, "harvestSeconds": 0
+  },
+  {
+    "id": "house",
+    "halfSize": 1, "walkable": false, "health": 100,
+    "wood": 4, "buildSeconds": 30, "firstIsFree": false,
+    "places": 5, "birthFood": 1, "birthSeconds": 20,
+    "stores": [],
+    "farmers": 0, "harvestSeconds": 0
+  },
+  {
+    "id": "field",
+    "halfSize": 2, "walkable": true, "health": 100,
+    "wood": 2, "buildSeconds": 15, "firstIsFree": false,
+    "places": 0, "birthFood": 0, "birthSeconds": 0,
+    "stores": [],
+    "farmers": 2, "harvestSeconds": 15
+  },
+  {
+    "id": "granary",
+    "halfSize": 1, "walkable": false, "health": 100,
+    "wood": 2, "buildSeconds": 10, "firstIsFree": false,
+    "places": 0, "birthFood": 0, "birthSeconds": 0,
+    "stores": ["food"],
+    "farmers": 0, "harvestSeconds": 0
+  },
+  {
+    "id": "woodshed",
+    "halfSize": 1, "walkable": false, "health": 100,
+    "wood": 2, "buildSeconds": 10, "firstIsFree": false,
+    "places": 0, "birthFood": 0, "birthSeconds": 0,
+    "stores": ["wood"],
+    "farmers": 0, "harvestSeconds": 0
+  },
+  {
+    "id": "stoneyard",
+    "halfSize": 1, "walkable": false, "health": 100,
+    "wood": 2, "buildSeconds": 10, "firstIsFree": false,
+    "places": 0, "birthFood": 0, "birthSeconds": 0,
+    "stores": ["stone"],
+    "farmers": 0, "harvestSeconds": 0
+  }
+]

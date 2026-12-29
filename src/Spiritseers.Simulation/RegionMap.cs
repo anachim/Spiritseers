@@ -45,7 +45,7 @@ internal sealed class RegionMap
     /// <summary>Chunks relabelled so far. Lets tests check that work stays local.</summary>
     public long RebuiltChunks { get; private set; }
 
-    /// <summary>Region of a cell, or -1 under water.</summary>
+    /// <summary>Region of a cell, or -1 where nobody can stand.</summary>
     public int RegionOf(int cell) => _label[cell] == 0 ? -1 : (_world.ChunkOf(cell) << LabelBits) | _label[cell];
 
     public List<int> Links(int region) => _chunks[region >> LabelBits].Links[(region & ((1 << LabelBits) - 1)) - 1];
@@ -108,7 +108,7 @@ internal sealed class RegionMap
         for (int x = 0; x < World.ChunkSize; x++)
         {
             int start = _world.Index(x0 + x, z0 + z);
-            if (_label[start] != 0 || _world.IsWater(start)) continue;
+            if (_label[start] != 0 || _world.IsBlocked(start)) continue;
             ushort label = (ushort)++chunk.Count;
             long sumX = 0, sumZ = 0;
             int cells = 0;

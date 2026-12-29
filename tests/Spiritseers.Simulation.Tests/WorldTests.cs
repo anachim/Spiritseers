@@ -41,7 +41,7 @@ public class WorldTests
     {
         var world = Make.Flat();
         for (int i = 0; i < 50; i++) { world.Reshape(10, 10, 4, 100); world.Reshape(40, 40, 4, -100); }
-        Assert.Equal(World.MaxHeight, world.Height(10, 10));
-        Assert.Equal(World.MinHeight, world.Height(40, 40));
+        Assert.Equal(Make.Rules.Map.HighestDecimetres, world.Height(10, 10));
+        Assert.Equal(Make.Rules.Map.LowestDecimetres, world.Height(40, 40));
     }
 }

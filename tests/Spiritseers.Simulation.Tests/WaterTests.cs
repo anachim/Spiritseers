@@ -99,7 +99,7 @@ public class WaterTests
             Assert.True(depth >= 0);
             held += depth;
         }
-        long given = 400 * 5 * Water.SpringFlow;
+        long given = 400 * 5 * Make.Rules.Water.SpringFlow;
         Assert.InRange(held, given * 90 / 100, given);
     }
 
@@ -133,13 +133,13 @@ public class WaterTests
     [InlineData(3)]
     public void Rivers_run_down_to_the_sea(ulong seed)
     {
-        var match = new Match(new MatchSetup(seed, 8, 5, 2));
+        var match = new Match(new MatchSetup(seed, 8, 5, 2), Make.Rules);
         Assert.Equal(2, match.World.Water.Springs.Count);
         long before = Land(match.World);
         match.Run(600);
         long grown = Land(match.World) - before;
         // The springs gave this much more: a river that reached the sea carries most of it away.
-        Assert.True(grown < 600L * 2 * 5 * Water.SpringFlow, $"Rivers kept {grown}.");
+        Assert.True(grown < 600L * 2 * 5 * Make.Rules.Water.SpringFlow, $"Rivers kept {grown}.");
 
         static long Land(World world)
         {
@@ -165,7 +165,7 @@ public class WaterTests
                 Count(cell, world.Index(x, z + 1), water.SouthFlows[cell]);
             }
         }
-        return arrived / 256 * 10 * 100 / ((long)ticks * water.Springs.Count * 5 * Water.SpringFlow);
+        return arrived / 256 * 10 * 100 / ((long)ticks * water.Springs.Count * 5 * Make.Rules.Water.SpringFlow);
 
         void Count(int from, int to, int flow)
         {
@@ -188,7 +188,7 @@ public class WaterTests
     [Fact]
     public void Most_of_the_rivers_on_a_real_map_reach_the_sea()
     {
-        var world = new Match(new MatchSetup(3, 9, 5, 3)).World;
+        var world = new Match(new MatchSetup(3, 9, 5, 3), Make.Rules).World;
         Assert.InRange(ReachesTheSea(world, 1200), 60, 105);
     }
 

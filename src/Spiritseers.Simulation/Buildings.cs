@@ -1,0 +1,104 @@
+namespace Spiritseers.Simulation;
+
+public sealed class Building
+{
+    public required BuildingType Type { get; init; }
+    public required int Owner { get; init; }
+    public required int Cell { get; init; }
+
+    /// <summary>Height of the ground it was built on. Moving that ground damages it.</summary>
+    internal int[] Ground { get; init; } = [];
+
+    public int Wood { get; internal set; }
+    public int Work { get; internal set; }
+    public int Health { get; internal set; }
+
+    /// <summary>Collapsed or taken down. The place in the list stays, so indices never move.</summary>
+    public bool Gone { get; internal set; }
+    internal int Users;
+    internal int AvoidUntil;
+
+    /// <summary>Food brought home for the next child.</summary>
+    public int Food { get; internal set; }
+
+    /// <summary>Ticks spent at home since the food arrived.</summary>
+    public int Birth { get; internal set; }
+
+    /// <summary>Where people born here go, to work if there is something to do. Minus one when they stay.</summary>
+    public int Rally { get; internal set; } = -1;
+
+    public bool Done => !Gone && Work >= Type.BuildTicks;
+    public bool IsSite => !Gone && Work < Type.BuildTicks;
+}
+
+/// <summary>Everything built, and the rules on where and how it stands.</summary>
+public sealed class Buildings
+{
+    private readonly World _world;
+    private readonly Sources _sources;
+    private readonly VillageRules _rules;
+    private readonly List<Building> _all = [];
+    private readonly Dictionary<int, Building> _byCell = [];
+
+    internal Buildings(World world, Sources sources, VillageRules rules) => (_world, _sources, _rules) = (world, sources, rules);
+
+    public IReadOnlyList<Building> All => _all;
+    public Building? At(int cell) => _byCell.GetValueOrDefault(cell);
+
+    public bool CanPlace(BuildingType type, int cell)
+    {
+        int low = int.MaxValue, high = int.MinValue;
+        foreach (int c in _world.Square(cell, type.HalfSize))
+        {
+            if (_world.IsBlocked(c) || _world.Water.Depths[c] > 0 || _sources.At(c) != null) return false;
+            low = Math.Min(low, _world.Height(c));
+            high = Math.Max(high, _world.Height(c));
+        }
+        // One free cell all around, so people can always walk between two buildings.
+        return high - low <= _rules.MostUnevenDecimetres && _world.Square(cell, type.HalfSize + 1).All(c => !_byCell.ContainsKey(c));
+    }
+
+    internal Building Place(BuildingType type, int owner, int cell)
+    {
+        bool free = type.FirstIsFree && !_all.Any(b => b.Owner == owner && b.Type == type && !b.Gone);
+        var cells = _world.Square(cell, type.HalfSize).ToArray();
+        int level = cells.Sum(_world.Height) / cells.Length;
+        foreach (int c in cells)
+        {
+            if (!type.Walkable) _world.SetHeight(c, level);
+            if (!type.Walkable) _world.SetBuilt(c, true);
+        }
+        var building = new Building { Wood = free ? type.Wood : 0, Type = type, Health = type.Health, Owner = owner, Cell = cell, Ground = Array.ConvertAll(cells, c => _world.Height(c)) };
+        foreach (int c in cells) _byCell.Add(c, building);
+        _all.Add(building);
+        return building;
+    }
+
+    internal void Remove(Building building)
+    {
+        building.Gone = true;
+        foreach (int c in _world.Square(building.Cell, building.Type.HalfSize))
+        {
+            _byCell.Remove(c);
+            _world.SetBuilt(c, false);
+        }
+    }
+
+    /// <summary>Once a second: buildings on ground that moved or flooded are damaged or collapse.</summary>
+    internal void CheckGround()
+    {
+        foreach (var building in _all)
+        {
+            if (building.Gone) continue;
+            int worst = 0, i = 0;
+            bool flooded = false;
+            foreach (int c in _world.Square(building.Cell, building.Type.HalfSize))
+            {
+                worst = Math.Max(worst, Math.Abs(_world.Height(c) - building.Ground[i++]));
+                flooded |= _world.Water.IsDeep(c);
+            }
+            if (worst > _rules.GroundToleratedDecimetres || flooded) building.Health -= _rules.GroundDamagePerSecond;
+            if (worst > _rules.GroundCollapseDecimetres || building.Health <= 0) Remove(building);
+        }
+    }
+}

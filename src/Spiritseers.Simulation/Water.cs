@@ -6,35 +6,29 @@ namespace Spiritseers.Simulation;
 /// </summary>
 public sealed class Water
 {
-    /// <summary>Millimetres per tick on each of a spring's five cells: three cubic metres per second in all.</summary>
-    internal const int SpringFlow = 30;
-
-    // Two thresholds, so ripples around one value do not open and close a ford at every tick.
-    internal const int DeepFrom = 450, FordBelow = 350;
+    /// <summary>A spring pours on its cell and the four beside it.</summary>
+    internal const int SpringCells = 5;
 
     private const int MillimetresPerHeight = 100;
-
-    /// <summary>Thinner water is a film: it soaks away unless a pool feeds it.</summary>
-    private const int Film = 25;
-
-    /// <summary>Below this depth the bed slows water down, which keeps a river together instead of a wide sheet.</summary>
-    private const int Shallow = 300;
-
-    /// <summary>Ticks for the ground to drink a millimetre. Any faster and a mountain drinks its own river.</summary>
-    private const int SoakTicks = 20;
 
     // Flows are kept in finer steps than water, or gentle currents would round down to nothing.
     private const int Fine = 256;
 
     private readonly World _world;
+    private readonly int _deepFrom, _fordBelow, _springFlow, _film, _soakTicks, _kept, _shallow, _softness, _pushDepth, _pushDivisor, _fastest, _still;
     private readonly int[] _depth, _east, _south;
     private readonly long[] _outflow;
     private readonly bool[] _sea, _deep, _active, _eastUsed, _southUsed;
     private readonly List<int> _eastSides = [], _southSides = [], _springs = [];
     private List<int> _cells = [], _next = [];
 
-    internal Water(World world)
+    internal Water(World world, WaterRules rules)
     {
+        (_deepFrom, _fordBelow) = (rules.DeepFromMillimetres, rules.FordBelowMillimetres);
+        (_springFlow, _film, _soakTicks) = (rules.SpringFlow, rules.FilmMillimetres, rules.SoakTicks);
+        (_kept, _shallow, _softness) = (rules.FlowKeptPermille, rules.ShallowMillimetres, rules.BedSoftnessMillimetres);
+        (_pushDepth, _pushDivisor) = (rules.PushDepthMillimetres, rules.PushDivisor);
+        (_fastest, _still) = (Fine / rules.FastestDivisor, rules.StillMillimetres);
         _world = world;
         int count = world.CellCount;
         _depth = new int[count];
@@ -80,7 +74,7 @@ public sealed class Water
         {
             _sea[cell] = _world.Height(cell) < 0;
             _depth[cell] = _sea[cell] ? -Ground(cell) : 0;
-            _deep[cell] = _depth[cell] > DeepFrom;
+            _deep[cell] = _depth[cell] > _deepFrom;
             _east[cell] = _south[cell] = 0;
             _active[cell] = false;
         }
@@ -125,7 +119,7 @@ public sealed class Water
 
     private void UpdateDeep(int cell)
     {
-        bool deep = _depth[cell] > (_deep[cell] ? FordBelow : DeepFrom);
+        bool deep = _depth[cell] > (_deep[cell] ? _fordBelow : _deepFrom);
         if (deep == _deep[cell]) return;
         _deep[cell] = deep;
         _world.Changes.Add(cell);
@@ -169,9 +163,9 @@ public sealed class Water
         foreach (int c in _next) _active[c] = false;
         foreach (int c in _next)
         {
-            bool film = _depth[c] is > 0 and < Film && !Fed(c)
+            bool film = _depth[c] > 0 && _depth[c] < _film && !Fed(c)
                 && !Feeds(East(c), c) && !Feeds(West(c), c) && !Feeds(South(c), c) && !Feeds(North(c), c);
-            if (film && Ticks % SoakTicks == 0) _depth[c]--;
+            if (film && Ticks % _soakTicks == 0) _depth[c]--;
             UpdateDeep(c);
             bool moving = _east[c] != 0 || _south[c] != 0 || _east[West(c)] != 0 || _south[North(c)] != 0;
             if (!moving && !film) continue;
@@ -184,7 +178,7 @@ public sealed class Water
     /// A pool reaching up to a cell makes it part of the pool, not a film: soaking it would only
     /// make the pool refill it forever. A splash left above the pool does soak away.
     /// </summary>
-    private bool Feeds(int pool, int cell) => _depth[pool] >= Film && Level(pool) >= Ground(cell);
+    private bool Feeds(int pool, int cell) => _depth[pool] >= _film && Level(pool) >= Ground(cell);
 
     /// <summary>Running water is thin on a steep slope, but it only passes by: what soaks away is what stays behind.</summary>
     private bool Fed(int cell) =>
@@ -193,7 +187,7 @@ public sealed class Water
     private void Pour(int cell)
     {
         if (_sea[cell]) return;
-        _depth[cell] += SpringFlow;
+        _depth[cell] += _springFlow;
         Wake(cell);
     }
 
@@ -218,14 +212,14 @@ public sealed class Water
         int levelA = groundA + _depth[a], levelB = groundB + _depth[b];
         int over = Math.Max(levelA, levelB) - Math.Max(groundA, groundB);
         int drop = levelA - levelB;
-        if (over <= 0 || (_sea[a] && _sea[b]) || (Math.Abs(drop) <= 2 && Math.Abs(flow) < 2 * Fine))
+        if (over <= 0 || (_sea[a] && _sea[b]) || (Math.Abs(drop) <= _still && Math.Abs(flow) < 2 * Fine))
         {
             flow = 0;
             return;
         }
-        long kept = over < Shallow ? 985L * (over + 20) / (Shallow + 20) : 985L;
-        long pushed = flow * kept / 1000 + (long)drop * (over + 400) * Fine / 40000;
-        long fastest = (long)over * (Fine / 3);
+        long kept = over < _shallow ? (long)_kept * (over + _softness) / (_shallow + _softness) : _kept;
+        long pushed = flow * kept / 1000 + (long)drop * (over + _pushDepth) * Fine / _pushDivisor;
+        long fastest = (long)over * _fastest;
         flow = (int)Math.Clamp(pushed, -fastest, fastest);
         if (flow > 0) _outflow[a] += flow;
         else _outflow[b] -= flow;

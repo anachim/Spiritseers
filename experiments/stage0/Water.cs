@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Tappa0;
+namespace Stage0;
 
 /// <summary>
 /// Water as an amount per cell, in whole millimetres, moving through the sides that touch lower water.

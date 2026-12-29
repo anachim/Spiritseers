@@ -1,0 +1,17 @@
+{
+  "walkMillimetresPerSecond": 3906,
+  "uphillSpeedPercent": 50,
+  "escapeSpeedPercent": 50,
+  "gentleClimbDecimetres": 4,
+  "steepestClimbDecimetres": 10,
+
+  "bodyMillimetres": 801,
+  "elbowRoomMillimetres": 195,
+  "pushDivisor": 4,
+  "arriveMillimetres": 250,
+  "crowdPercent": 60,
+
+  "walkPatience": 4,
+  "walkGraceSeconds": 2,
+  "retrySeconds": 1
+}

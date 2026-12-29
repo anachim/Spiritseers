@@ -5,6 +5,10 @@ public enum CommandKind : byte
     Move = 1,
     Reshape = 2,
     Spring = 3,
+    Work = 4,
+    Build = 5,
+    Demolish = 6,
+    Rally = 7,
 }
 
 /// <summary>What a player asked for. The only thing that ever travels over the network.</summary>
@@ -18,6 +22,9 @@ public sealed record Command
     public required int Z { get; init; }
     public int Radius { get; init; }
     public int Amount { get; init; }
+
+    /// <summary>Kind of building, for the command that needs one.</summary>
+    public byte Choice { get; init; }
     public IReadOnlyList<int> Units { get; init; } = [];
 
     public static Command Move(int player, IEnumerable<int> units, int x, int z) =>
@@ -30,6 +37,20 @@ public sealed record Command
     public static Command Spring(int player, int x, int z) =>
         new() { Kind = CommandKind.Spring, Player = (byte)player, X = x, Z = z };
 
+    /// <summary>Gather, farm or build what stands on a cell.</summary>
+    public static Command Work(int player, IEnumerable<int> units, int x, int z) =>
+        new() { Kind = CommandKind.Work, Player = (byte)player, X = x, Z = z, Units = units.ToArray() };
+
+    public static Command Build(int player, BuildingType type, int x, int z) =>
+        new() { Kind = CommandKind.Build, Player = (byte)player, X = x, Z = z, Choice = (byte)type.Index };
+
+    public static Command Demolish(int player, int x, int z) =>
+        new() { Kind = CommandKind.Demolish, Player = (byte)player, X = x, Z = z };
+
+    /// <summary>People born in the building on a cell will go to the target cell, or stay when it is negative.</summary>
+    public static Command Rally(int player, int x, int z, int target) =>
+        new() { Kind = CommandKind.Rally, Player = (byte)player, X = x, Z = z, Amount = target };
+
     internal void Write(BinaryWriter writer)
     {
         writer.Write((byte)Kind);
@@ -38,6 +59,7 @@ public sealed record Command
         writer.Write(Z);
         writer.Write(Radius);
         writer.Write(Amount);
+        writer.Write(Choice);
         writer.Write(Units.Count);
         foreach (int unit in Units) writer.Write(unit);
     }
@@ -48,10 +70,11 @@ public sealed record Command
         if (!Enum.IsDefined(kind)) throw new InvalidDataException($"Unknown command {kind}.");
         byte player = reader.ReadByte();
         int x = reader.ReadInt32(), z = reader.ReadInt32(), radius = reader.ReadInt32(), amount = reader.ReadInt32();
+        byte choice = reader.ReadByte();
         int count = reader.ReadInt32();
         if (count is < 0 or > MaxUnits) throw new InvalidDataException($"A command cannot hold {count} units.");
         var units = new int[count];
         for (int i = 0; i < count; i++) units[i] = reader.ReadInt32();
-        return new Command { Kind = kind, Player = player, X = x, Z = z, Radius = radius, Amount = amount, Units = units };
+        return new Command { Kind = kind, Player = player, X = x, Z = z, Radius = radius, Amount = amount, Choice = choice, Units = units };
     }
 }

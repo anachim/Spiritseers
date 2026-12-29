@@ -1,0 +1,5 @@
+[
+  { "id": "tree", "gives": "wood", "amount": 2, "gatherers": 1, "gatherSeconds": 10, "growSeconds": 100 },
+  { "id": "rock", "gives": "stone", "amount": 40, "gatherers": 5, "gatherSeconds": 15, "growSeconds": 60 },
+  { "id": "berries", "gives": "food", "amount": 12, "gatherers": 3, "gatherSeconds": 10, "growSeconds": 40 }
+]

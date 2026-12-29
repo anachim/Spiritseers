@@ -1,0 +1,16 @@
+{
+  "springLitresPerSecond": 3000,
+  "deepFromMillimetres": 450,
+  "fordBelowMillimetres": 350,
+
+  "filmMillimetres": 25,
+  "soakSecondsPerMillimetre": 1,
+
+  "flowKeptPermille": 985,
+  "shallowMillimetres": 300,
+  "bedSoftnessMillimetres": 20,
+  "pushDepthMillimetres": 400,
+  "pushDivisor": 40000,
+  "fastestDivisor": 3,
+  "stillMillimetres": 2
+}

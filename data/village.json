@@ -1,0 +1,24 @@
+{
+  "startPeople": 5,
+  "startPeopleDistance": 3,
+  "startFood": 6,
+  "startWood": 8,
+  "startStone": 0,
+  "startBuilding": "depot",
+
+  "loadSize": 1,
+  "buildersPerSite": 3,
+  "searchRange": 48,
+  "callRange": 48,
+  "callEverySeconds": 1,
+  "restSeconds": 10,
+  "waitSeconds": 1,
+  "retrySeconds": 5,
+  "avoidSeconds": 30,
+
+  "demolishReturnPercent": 50,
+  "mostUnevenDecimetres": 10,
+  "groundToleratedDecimetres": 5,
+  "groundCollapseDecimetres": 15,
+  "groundDamagePerSecond": 5
+}

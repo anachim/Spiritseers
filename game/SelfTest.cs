@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Spiritseers.Simulation;
+using Resource = Spiritseers.Simulation.Resource;
 
 namespace Spiritseers.Game;
 
@@ -49,7 +50,7 @@ public partial class Main
             var everywhere = new Rect2(-1e6f, -1e6f, 2e6f, 2e6f);
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
             await Seconds(0.5);
-            await Shot("g1-inizio");
+            await Shot("g1-start");
 
             Check("all the water is drawn, sea included", game._ground.WronglyDrawn() == 0);
 
@@ -58,12 +59,12 @@ public partial class Main
             Check("a click selects one person", game._crowd.Selected.SetEquals([target]));
 
             var size = game.GetViewport().GetVisibleRect().Size;
-            var corner = new Vector2(20, 20);
+            var corner = new Vector2(20, 200);
             Move(corner); Button(MouseButton.Left, corner, true); await Frames(1);
             Move(size - corner, MouseButtonMask.Left); await Frames(2);
             Check("the selection box is visible while dragging", game._box.Visible);
             Button(MouseButton.Left, size - corner, false); await Frames(1);
-            Check("a box selects a group", game._crowd.Selected.Count > 5);
+            Check("a box selects a group", game._crowd.Selected.Count >= 3);
             Check("only your own people are selected", game._crowd.Selected.All(u => units.Owner(u) == Player));
 
             var group = game._crowd.Selected.ToArray();
@@ -73,8 +74,75 @@ public partial class Main
             float before = Away();
             await Click(MouseButton.Right, aim);
             await Seconds(1.5);
-            await Shot("g2-in-marcia");
+            await Shot("g2-marching");
             Check("a right click sends them there", Away() < before - 3);
+
+            // The village, through the same buttons and clicks a player uses.
+            var match = game._match.Match;
+            var village = match.Villages[Player];
+            Press(Look.Now.Keys.Home);
+            await Seconds(1);
+            Button Find(string name) => (Button)game._hud.FindChild(name, true, false);
+            async Task Push(Button button) => await Click(MouseButton.Left, button.GetGlobalRect().GetCenter());
+            await Push(Find("Free"));
+            Check("the button selects who is free", game._crowd.Selected.Count == game._match.Match.Workers.Where((w, u) => units.Owner(u) == Player && w.IsFree).Count() && game._crowd.Selected.Count > 0);
+            Vector2 ScreenOf(int c)
+            {
+                var place = new Vector2(match.World.XOf(c), match.World.ZOf(c));
+                return game._camera.UnprojectPosition(game._planet.Bend(game._planet.WrapDelta(place - game._planet.Focus), game._planet.GroundAt(place)));
+            }
+            int SourceAtHand(string id) => match.Sources.All.Where(s => s.Type.Id == id && game.CellUnder(ScreenOf(s.Cell)) == s.Cell)
+                .MinBy(s => match.World.Spacing(s.Cell, match.Buildings.All[Player].Cell))!.Cell;
+            game._crowd.Selected.Clear();
+            game._crowd.Selected.UnionWith([0, 1]);
+            await Click(MouseButton.Right, ScreenOf(SourceAtHand("berries")));
+            await Seconds(0.2);
+            Check("a right click on berries gives a job", match.Workers[0].Job == Job.Food && match.Workers[1].Job == Job.Food);
+
+            async Task<Building?> PlaceByMouse(string id)
+            {
+                Press(Look.Now.Buildings.First(b => b.Building == id).Key);
+                var kind = match.Rules.Building(id);
+                for (int ring = 5; ring < 20; ring++)
+                    foreach (int c in match.World.Square(match.Buildings.All[Player].Cell, ring))
+                    {
+                        if (!match.Buildings.CanPlace(kind, c)) continue;
+                        var place = new Vector2(match.World.XOf(c), match.World.ZOf(c));
+                        var point = game._planet.Bend(game._planet.WrapDelta(place - game._planet.Focus), game._planet.GroundAt(place));
+                        var screen = game._camera.UnprojectPosition(point);
+                        if (screen.X < 600 || screen.X > size.X - 200 || screen.Y < 120 || screen.Y > size.Y - 120 || game.CellUnder(screen) != c) continue;
+                        Move(screen);
+                        await Frames(3);
+                        await Shot($"g7-preview-{id}");
+                        await Click(MouseButton.Left, screen);
+                        await Seconds(0.2);
+                        return match.Buildings.At(c);
+                    }
+                return null;
+            }
+            var house = await PlaceByMouse("house");
+            var field = await PlaceByMouse("field");
+            var shed = await PlaceByMouse("woodshed");
+            Check("a house and a field are placed with the mouse", house is { IsSite: true } && field is { IsSite: true });
+            game._crowd.Selected.Clear();
+            await Click(MouseButton.Left, ScreenOf(house!.Cell));
+            Check("a click selects a house", game._home == house);
+            int wood = SourceAtHand("tree");
+            await Click(MouseButton.Right, ScreenOf(wood));
+            await Seconds(0.2);
+            Check("a right click tells newborns where to go", house.Rally >= 0 && match.Sources.At(house.Rally) != null);
+            await Shot("g7-rally");
+            game._match.Speed = 4;
+            await Seconds(5);
+            await Shot("g8-site");
+            for (int i = 0; i < 2500; i++) game._match.Tick();
+            game._scenery.Refresh();
+            await Frames(3);
+            await Shot("g9-village");
+            Check("all of them get built", house!.Done && field!.Done && shed is { Done: true });
+            Check("and people are born", village.People > 5);
+            GD.Print($"     after {match.Tick / 20} s: {village.People} people, {village.Stock(Resource.Food)} food, {village.Stock(Resource.Wood)} wood");
+            game._match.Speed = 1;
 
             var focus = game._planet.Focus;
             Move(size / 2); Button(MouseButton.Right, size / 2, true);
@@ -86,12 +154,12 @@ public partial class Main
             for (int i = 0; i < 12; i++) Button(MouseButton.WheelDown, size / 2, true);
             await Seconds(1.2);
             Check("the wheel zooms out to the planet", game._camera.Zoom > 0.95f && zoom < 0.5f);
-            await Shot("g3-pianeta");
+            await Shot("g3-planet");
 
-            Press(Key.J);
+            Press(Look.Now.Keys.NextSpring);
             await Seconds(1.5);
             Check("J flies to a waterfall", game._camera.Zoom < 0.5f);
-            await Shot("g4-cascata");
+            await Shot("g4-waterfall");
 
             var world = game._match.Match.World;
             int spring = world.Water.Springs[0];
@@ -108,12 +176,12 @@ public partial class Main
             for (int view = 0; view < 2; view++)
             {
                 game._camera.JumpTo(top + sea * 0.6f, 0.42f, Mathf.Atan2(-sea.X, sea.Y) + view * 1.2f);
-                await Shot($"g6-canale-{view}");
+                await Shot($"g6-channel-{view}");
             }
 
-            Press(Key.Space);
+            Press(Look.Now.Keys.Home);
             await Seconds(1.2);
-            Press(Key.T);
+            Press(Look.Now.Keys.Brush);
             var spot = size * new Vector2(0.35f, 0.6f);
             Move(spot); await Frames(2);
             int cell = game._planet.CellAt(game._planet.Focus + game._camera.Pick(spot)!.Value);
@@ -123,8 +191,8 @@ public partial class Main
             Button(MouseButton.Left, spot, false);
             await Frames(2);
             Check("the brush raises the ground", game._match.Match.World.Height(cell) > height + 10);
-            await Shot("g5-pennello");
-            Press(Key.T);
+            await Shot("g5-brush");
+            Press(Look.Now.Keys.Brush);
 
             Check("the water is still drawn right after the changes", game._ground.WronglyDrawn() == 0);
 

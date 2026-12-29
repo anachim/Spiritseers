@@ -11,7 +11,7 @@ namespace Spiritseers.Game;
 public sealed class PlanetView(World world)
 {
     /// <summary>Highest mountain, in metres.</summary>
-    private const float Top = World.MaxHeight / 10f;
+    private readonly float _top = world.Rules.Map.HighestDecimetres / 10f;
 
     public int Size { get; } = world.Size;
 
@@ -90,7 +90,7 @@ public sealed class PlanetView(World world)
     public Vector2? Pick(Vector3 from, Vector3 dir)
     {
         // Nothing stands above the highest mountain, so start where the ray enters that shell.
-        if (Sphere(from, dir, Top) is not { } entry) return null;
+        if (Sphere(from, dir, _top) is not { } entry) return null;
         float t = Math.Max(0f, entry), previous = t, end = t + Radius * 2;
         while (t < end)
         {
@@ -104,7 +104,7 @@ public sealed class PlanetView(World world)
                 }
                 return Unbend(from + dir * t).Rel;
             }
-            if (clearance > Top * 2 && t > entry + Radius) return null;
+            if (clearance > _top * 2 && t > entry + Radius) return null;
             previous = t;
             t += Mathf.Max(0.15f, clearance * 0.35f);
         }

@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace Tappa0;
+namespace Stage0;
 
 /// <summary>Flat wrapping world plus the bend that shows it as a planet.</summary>
 public sealed class Planet

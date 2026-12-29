@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 
-namespace Tappa0;
+namespace Stage0;
 
 /// <summary>Terrain brush, crowd, selection and orders.</summary>
 public partial class Main
@@ -92,8 +92,8 @@ public partial class Main
     }
 
     private string ToolsStatus() =>
-        $"    unità {_units.Count} ({_stepTime:0.0} ms)    acqua {_planet.Water.ActiveCells} ({_waterTime:0.0} ms)    selezionate {_units.Selected.Count(s => s)}"
-        + (_brush ? $"    PENNELLO {_brushRadius:0} m" : "");
+        $"    units {_units.Count} ({_stepTime:0.0} ms)    water {_planet.Water.ActiveCells} ({_waterTime:0.0} ms)    selected {_units.Selected.Count(s => s)}"
+        + (_brush ? $"    BRUSH {_brushRadius:0} m" : "");
 
     private void Paint(Vector2 centre, float amount)
     {
@@ -261,14 +261,14 @@ public partial class Main
         for (; _planet.DepthAt(pit) < 0.05f && arrived < 120; arrived += Water.TickSeconds) water.Step();
         float floor = _planet.HeightAt(pit);
         var levels = new List<float>();
-        for (int k = 0; k < 12; k++) { levels.Add(floor + _planet.DepthAt(pit)); Run(3); if (k == 1) await Shot("12a-si-riempie"); }
+        for (int k = 0; k < 12; k++) { levels.Add(floor + _planet.DepthAt(pit)); Run(3); if (k == 1) await Shot("12a-filling"); }
         GD.Print($"     arrived after {arrived:0.0} s; level every 3 s: {string.Join("  ", levels.Select(l => l.ToString("0.0")))}");
         Check("the pit fills from the bottom up", levels[0] < -1.5f && levels[2] > levels[0]);
         Run(60);
         Check("it settles at sea level", Math.Abs(floor + _planet.DepthAt(pit)) < 0.1f);
         GD.Print($"     active cells once settled: {water.ActiveCells}");
         Check("still water goes to sleep", water.ActiveCells < 50);
-        await Shot("12-canale");
+        await Shot("12-channel");
 
         // A spring high on a mountain must find its own way down to the sea.
         int peak = Array.IndexOf(_planet.Heights, _planet.Heights.Max());
@@ -298,7 +298,7 @@ public partial class Main
         negative = water.Depth.Any(d => d < 0);
         Check("no cell ever goes below empty", !negative);
         GD.Print($"     mountain river after 4 minutes: {most} active cells at most, slowest step {busiest:0.0} ms");
-        foreach (var (name, turn) in new[] { ("14-fiume-a", 0f), ("14-fiume-b", Mathf.Pi / 2), ("14-fiume-c", Mathf.Pi), ("14-fiume-d", -Mathf.Pi / 2) })
+        foreach (var (name, turn) in new[] { ("14-river-a", 0f), ("14-river-b", Mathf.Pi / 2), ("14-river-c", Mathf.Pi), ("14-river-d", -Mathf.Pi / 2) })
         {
             SetView(top, 0.45f, turn);
             await Shot(name);
@@ -422,8 +422,8 @@ public partial class Main
             SetProcess(false);
             for (int s = 0; s < 60 * 60; s++) _units.Step(1 / 60f);
             GD.Print($"crossing the border: {group.Count(i => Planet.WrapDelta(_units.Position[i] - goal).Length() < 14)}/60 arrived");
-            SetView(goal, 0.3f, 0.5f); DrawUnits(); await Shot("8-unita");
-            SetView(goal, 1f, 0f); DrawUnits(); await Shot("9-unita-pianeta");
+            SetView(goal, 0.3f, 0.5f); DrawUnits(); await Shot("8-units");
+            SetView(goal, 1f, 0f); DrawUnits(); await Shot("9-units-planet");
 
             SetProcess(true);
             SetView(Vector2.Zero, 0.4f, 0.5f);
@@ -435,7 +435,7 @@ public partial class Main
             SetProcess(false);
             for (int k = 0; k < 40; k++) { Paint(hill, 0.4f); Paint(pit, -0.25f); }
             DrawUnits(); _status.Visible = _help.Visible = _marker.Visible = false;
-            await Shot("10-pennello");
+            await Shot("10-brush");
             GetTree().Quit();
         }
         catch (Exception error)

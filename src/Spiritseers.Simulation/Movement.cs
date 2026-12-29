@@ -3,13 +3,6 @@ namespace Spiritseers.Simulation;
 /// <summary>Orders, routes and steps. Units are always processed in index order.</summary>
 internal sealed class Movement
 {
-    private const int Speed = 200;
-    private const int BodySize = 820;
-    private const int LookAhead = 5;
-    private const int RoutesPerTick = 4;
-    private const int RetryTicks = 20;
-    private const int EscapeRange = 16;
-
     internal sealed class Order
     {
         public required int Id;
@@ -28,24 +21,44 @@ internal sealed class Movement
         public bool Reconsider;
     }
 
+    /// <summary>One person walking somewhere on their own.</summary>
+    internal sealed class Trip
+    {
+        public required int[] Cells;
+        public required int Goal;
+        public required int Reach;
+        public int At;
+        public int TicksLeft;
+    }
+
     private readonly World _world;
     private readonly RegionMap _regions;
     private readonly PathFinder _paths;
     private readonly Units _units;
+    private readonly MovementRules _rules;
+    private readonly EngineRules _engine;
+    private readonly int _speed, _uphillSpeed, _escapeSpeed, _body, _near;
 
     // Sorted, so walking through it never depends on hashing.
     private readonly SortedDictionary<int, Order> _orders = [];
     private readonly int[] _first;
     private readonly int _buckets;
     private int[] _next = [];
+    private readonly LocalPath _local;
+    private readonly List<Trip?> _trips = [];
     private int _nextOrder;
 
     public Movement(World world, Units units)
     {
         _world = world;
         _units = units;
+        (_rules, _engine) = (world.Rules.Movement, world.Rules.Engine);
+        _speed = _rules.Speed;
+        (_uphillSpeed, _escapeSpeed) = (_speed * _rules.UphillSpeedPercent / 100, _speed * _rules.EscapeSpeedPercent / 100);
+        (_body, _near) = (_rules.Body, _rules.Body + _rules.ElbowRoom);
         _regions = new RegionMap(world);
         _paths = new PathFinder(world, _regions);
+        _local = new LocalPath(world);
         _buckets = world.Size / 2;
         _first = new int[_buckets * _buckets];
     }
@@ -74,10 +87,38 @@ internal sealed class Movement
         }
     }
 
+    public Trip? TripOf(int unit) => unit < _trips.Count ? _trips[unit] : null;
+
+    /// <summary>Sends one person near a cell. False when there is no way there.</summary>
+    public bool Walk(int unit, int goal, int reach)
+    {
+        while (_trips.Count < _units.Count) _trips.Add(null);
+        _trips[unit] = null;
+        if (_local.Find(_world.CellAt(_units.Positions[unit]), goal, reach) is not { } cells) return false;
+        // Several times what the walk should take: enough for a crowd, not for a dead end.
+        _trips[unit] = new Trip { Cells = cells, Goal = goal, Reach = reach, TicksLeft = cells.Length * _rules.WalkPatience * Fixed.One / _speed + _rules.WalkGraceTicks };
+        return true;
+    }
+
+    public void Halt(int unit)
+    {
+        if (unit < _trips.Count) _trips[unit] = null;
+    }
+
+    /// <summary>Takes someone out of a group order.</summary>
+    public void Cancel(int unit) => Leave(unit);
+
+    /// <summary>Closest cell where someone can stand.</summary>
+    public int NearestFree(int cell) => _world.IsBlocked(cell) ? NearestShore(cell) : cell;
+
     /// <summary>Takes an order. The group sets off as soon as its route is ready.</summary>
     public void Send(List<int> units, int goal)
     {
-        foreach (int unit in units) Leave(unit);
+        foreach (int unit in units)
+        {
+            Leave(unit);
+            Halt(unit);
+        }
         if (units.Count == 0) return;
         var order = new Order { Id = _nextOrder, Group = _nextOrder, Wanted = goal, GroupSize = units.Count, Members = units.Count, Stale = true };
         _nextOrder++;
@@ -108,7 +149,7 @@ internal sealed class Movement
                 Field = _paths.Build(target, cells),
                 GroupSize = previous.Field == null ? group.Count : previous.GroupSize,
                 Members = group.Count,
-                RetryAt = tick + RetryTicks,
+                RetryAt = tick + _rules.RetryTicks,
             };
             _nextOrder++;
             FieldsBuilt++;
@@ -136,7 +177,7 @@ internal sealed class Movement
     private void RouteOrders(int tick)
     {
         // Moving water can touch a route at every tick, so one order waits a second between routes.
-        var stale = _orders.Values.Where(o => (o.Stale || o.Reconsider) && tick >= o.RetryAt).Take(RoutesPerTick).ToArray();
+        var stale = _orders.Values.Where(o => (o.Stale || o.Reconsider) && tick >= o.RetryAt).Take(_engine.GroupRoutesPerTick).ToArray();
         foreach (var order in stale)
         {
             var members = new List<int>();
@@ -145,7 +186,7 @@ internal sealed class Movement
             // Someone in the water has no route yet; keep the order until they climb out.
             var dry = members.Where(u => _regions.RegionOf(_world.CellAt(_units.Positions[u])) >= 0).ToList();
             order.Stale = order.Reconsider = false;
-            order.RetryAt = tick + RetryTicks;
+            order.RetryAt = tick + _rules.RetryTicks;
             if (dry.Count > 0) Route(dry, order, tick);
         }
     }
@@ -173,14 +214,15 @@ internal sealed class Movement
     {
         var position = _units.Positions[unit];
         int cell = _world.CellAt(position);
-        bool swimming = _world.IsWater(cell);
+        // In deep water, or where a building has just been placed: get out first.
+        bool trapped = _world.IsBlocked(cell);
         int wayX = 0, wayZ = 0;
 
         var (pushX, pushZ, groupStopped) = Crowd(unit, position);
-        if (swimming)
+        if (trapped)
         {
             int shore = NearestShore(cell);
-            if (shore >= 0) (wayX, wayZ) = Towards(position, _world.CentreOf(shore), Speed / 2);
+            if (shore >= 0) (wayX, wayZ) = Towards(position, _world.CentreOf(shore), _escapeSpeed);
         }
         else if (_units.Orders[unit] is >= 0 and var id)
         {
@@ -193,15 +235,15 @@ internal sealed class Movement
             }
             var goal = _world.CentreOf(order.Field.Goal);
             int left = Fixed.Length(_world.Delta(position.X, goal.X), _world.Delta(position.Z, goal.Z));
-            int crowdRadius = Fixed.One + Fixed.Sqrt((long)order.GroupSize * Fixed.One * Fixed.One) * 6 / 10;
-            if (left < Fixed.One / 4 || (groupStopped && left < crowdRadius))
+            int crowdRadius = Fixed.One + Fixed.Sqrt((long)order.GroupSize * Fixed.One * Fixed.One) * _rules.CrowdPercent / 100;
+            if (left < _rules.Arrive || (groupStopped && left < crowdRadius))
             {
                 Leave(unit);
                 _units.Finished[unit] = order.Group;
             }
             else if (Aim(order.Field, position, cell) is { } aim)
             {
-                int pace = Uphill(cell, aim) ? Speed / 2 : Speed;
+                int pace = Uphill(cell, aim) ? _uphillSpeed : _speed;
                 (wayX, wayZ) = Towards(position, aim, Math.Min(pace, Math.Max(left, 1)));
             }
             else if (tick >= order.RetryAt)
@@ -211,18 +253,28 @@ internal sealed class Movement
             }
         }
 
+        else if (TripOf(unit) is { } trip)
+        {
+            if (NextPlace(trip, position, cell) is { } place)
+            {
+                int pace = Uphill(cell, place) ? _uphillSpeed : _speed;
+                (wayX, wayZ) = Towards(position, place, pace);
+            }
+            else _trips[unit] = null;
+        }
+
         int x = wayX + pushX, z = wayZ + pushZ;
         int length = Fixed.Length(x, z);
-        if (length > Speed)
+        if (length > _speed)
         {
-            x = (int)((long)x * Speed / length);
-            z = (int)((long)z * Speed / length);
+            x = (int)((long)x * _speed / length);
+            z = (int)((long)z * _speed / length);
         }
         if (x == 0 && z == 0) return;
-        if (TryMove(unit, position, cell, x, z, swimming)) return;
+        if (TryMove(unit, position, cell, x, z, trapped)) return;
         // Slide along the obstacle.
-        if (x != 0 && TryMove(unit, position, cell, x, 0, swimming)) return;
-        if (z != 0) TryMove(unit, position, cell, 0, z, swimming);
+        if (x != 0 && TryMove(unit, position, cell, x, 0, trapped)) return;
+        if (z != 0) TryMove(unit, position, cell, 0, z, trapped);
     }
 
     private (int X, int Z, bool GroupStopped) Crowd(int unit, Point position)
@@ -237,21 +289,36 @@ internal sealed class Movement
                 if (other == unit) continue;
                 int ax = _world.Delta(_units.Positions[other].X, position.X);
                 int az = _world.Delta(_units.Positions[other].Z, position.Z);
-                if (Math.Abs(ax) >= BodySize + 200 || Math.Abs(az) >= BodySize + 200) continue;
+                if (Math.Abs(ax) >= _near || Math.Abs(az) >= _near) continue;
                 int distance = Fixed.Length(ax, az);
-                if (group >= 0 && distance < BodySize + 200 && _units.Finished[other] == group && _units.Orders[other] < 0) stopped = true;
-                if (distance >= BodySize) continue;
+                if (group >= 0 && distance < _near && _units.Finished[other] == group && _units.Orders[other] < 0) stopped = true;
+                if (distance >= _body) continue;
                 if (distance == 0)
                 {
                     // Same spot: split by index so the two do not mirror each other.
                     ax = unit < other ? 1 : -1;
                     distance = 1;
                 }
-                int force = (BodySize - distance) / 4;
+                int force = (_body - distance) / _rules.PushDivisor;
                 x += ax * force / distance;
                 z += az * force / distance;
             }
         return (x, z, stopped);
+    }
+
+    /// <summary>Where to head for on a trip, or null once it is over: arrived, or the way is no longer there.</summary>
+    private Point? NextPlace(Trip trip, Point position, int cell)
+    {
+        if (_world.Spacing(cell, trip.Goal) <= trip.Reach || --trip.TicksLeft < 0) return null;
+        int last = Math.Min(trip.Cells.Length - 1, trip.At + _engine.LookAheadCells);
+        for (int i = last; i > trip.At; i--)
+            if (trip.Cells[i] == cell) { trip.At = i; break; }
+        for (int i = Math.Min(trip.Cells.Length - 1, trip.At + _engine.LookAheadCells); i > trip.At; i--)
+        {
+            var place = _world.CentreOf(trip.Cells[i]);
+            if (ClearLine(position, place) || (i == trip.At + 1 && CanCross(cell, trip.Cells[i]))) return place;
+        }
+        return null;
     }
 
     /// <summary>Furthest of the next few cells that can be walked to in a straight line.</summary>
@@ -261,7 +328,7 @@ internal sealed class Movement
         int next = field.NextFrom(_world, cell);
         if (next < 0) return null;
         var aim = _world.CentreOf(next);
-        for (int i = 1; i < LookAhead; i++)
+        for (int i = 1; i < _engine.LookAheadCells; i++)
         {
             next = field.NextFrom(_world, next);
             if (next < 0 || !ClearLine(position, _world.CentreOf(next))) break;
@@ -279,7 +346,7 @@ internal sealed class Movement
         {
             int next = _world.CellAt(_world.Wrap(from.X + dx * i / steps, from.Z + dz * i / steps));
             // Avoid climbs too: the field may be going around one.
-            if (!CanCross(cell, next) || _world.Height(next) - _world.Height(cell) > World.GentleClimb) return false;
+            if (!CanCross(cell, next) || _world.IsClimb(cell, next)) return false;
             cell = next;
         }
         return true;
@@ -300,7 +367,7 @@ internal sealed class Movement
         var from = _world.CentreOf(cell);
         int dx = Math.Sign(_world.Delta(from.X, aim.X)), dz = Math.Sign(_world.Delta(from.Z, aim.Z));
         int ahead = _world.Index(_world.XOf(cell) + dx, _world.ZOf(cell) + dz);
-        return _world.Height(ahead) - _world.Height(cell) > World.GentleClimb;
+        return _world.IsClimb(cell, ahead);
     }
 
     private (int X, int Z) Towards(Point from, Point to, int pace)
@@ -311,10 +378,10 @@ internal sealed class Movement
         return ((int)((long)dx * pace / length), (int)((long)dz * pace / length));
     }
 
-    private bool TryMove(int unit, Point position, int cell, int x, int z, bool swimming)
+    private bool TryMove(int unit, Point position, int cell, int x, int z, bool trapped)
     {
         var target = _world.Wrap(position.X + x, position.Z + z);
-        if (!swimming && !CanCross(cell, _world.CellAt(target))) return false;
+        if (!trapped && !CanCross(cell, _world.CellAt(target))) return false;
         _units.Positions[unit] = target;
         return true;
     }
@@ -322,13 +389,13 @@ internal sealed class Movement
     private int NearestShore(int cell)
     {
         int best = -1, bestDistance = int.MaxValue;
-        for (int dz = -EscapeRange; dz <= EscapeRange; dz++)
-        for (int dx = -EscapeRange; dx <= EscapeRange; dx++)
+        for (int dz = -_engine.EscapeRangeCells; dz <= _engine.EscapeRangeCells; dz++)
+        for (int dx = -_engine.EscapeRangeCells; dx <= _engine.EscapeRangeCells; dx++)
         {
             int distance = dx * dx + dz * dz;
             if (distance >= bestDistance) continue;
             int near = _world.Index(_world.XOf(cell) + dx, _world.ZOf(cell) + dz);
-            if (_world.IsWater(near)) continue;
+            if (_world.IsBlocked(near)) continue;
             best = near;
             bestDistance = distance;
         }

@@ -7,8 +7,8 @@ public class DeterminismTests
 {
     private static ulong[] Play(ulong seed, int ticks, Replay? recording = null)
     {
-        var match = new Match(new MatchSetup(seed, 7, 40));
-        recording ??= new Replay(match.Setup);
+        var match = new Match(new MatchSetup(seed, 7, 40), Make.Rules);
+        recording ??= new Replay(match.Setup, Make.Rules);
         var random = new DeterministicRandom(seed);
         var sums = new ulong[ticks];
         for (int i = 0; i < ticks; i++)
@@ -21,7 +21,7 @@ public class DeterminismTests
 
     private static Replay Record(ulong seed, int ticks)
     {
-        var replay = new Replay(new MatchSetup(seed, 7, 40));
+        var replay = new Replay(new MatchSetup(seed, 7, 40), Make.Rules);
         Play(seed, ticks, replay);
         return replay;
     }
@@ -50,7 +50,7 @@ public class DeterminismTests
     {
         ulong Sum(Action<Match> change)
         {
-            var match = new Match(new MatchSetup(1, 7, 5));
+            var match = new Match(new MatchSetup(1, 7, 5), Make.Rules);
             match.Step([Command.Move(0, [0, 1], 30, 30)]);
             change(match);
             return match.Checksum();
@@ -73,13 +73,47 @@ public class DeterminismTests
     }
 
     [Fact]
+    public void The_checksum_notices_every_change_in_a_village()
+    {
+        ulong Sum(Action<Match> change)
+        {
+            var match = new Match(new MatchSetup(1, 7, 5, 0, true), Make.Rules);
+            match.Step([Command.Work(0, [0], match.World.XOf(match.Sources.All[0].Cell), match.World.ZOf(match.Sources.All[0].Cell))]);
+            match.Run(20);
+            change(match);
+            return match.Checksum();
+        }
+        ulong[] sums =
+        [
+            Sum(_ => { }),
+            Sum(m => m.Sources.All[0].Amount--),
+            Sum(m => m.Sources.All[0].AvoidUntil = 9),
+            Sum(m => m.Buildings.All[0].Work--),
+            Sum(m => m.Buildings.All[0].Wood--),
+            Sum(m => m.Buildings.All[0].Health--),
+            Sum(m => m.Buildings.All[0].Birth++),
+            Sum(m => m.Buildings.All[0].Food++),
+            Sum(m => m.Buildings.All[0].Gone = true),
+            Sum(m => m.Villages[1].Add(Resource.Stone, 1)),
+            Sum(m => m.Buildings.All[0].Rally = 3),
+            Sum(m => m.Workers[0].Job = Job.Stone),
+            Sum(m => m.Workers[0].Load++),
+            Sum(m => m.Workers[0].Timer++),
+            Sum(m => m.Workers[0].Spot = 7),
+            Sum(m => m.Workers[0].RestUntil++),
+            Sum(m => m.Movement.Halt(0)),
+        ];
+        Assert.Equal(sums.Length, sums.Distinct().Count());
+    }
+
+    [Fact]
     public void A_saved_match_can_be_watched_again()
     {
         var replay = Record(4, 700);
         using var file = new MemoryStream();
         replay.Save(file);
         file.Position = 0;
-        var loaded = Replay.Load(file);
+        var loaded = Replay.Load(file, Make.Rules);
         int watched = 0;
         var end = loaded.Play(_ => watched++);
         Assert.Equal(700, watched);
@@ -95,12 +129,12 @@ public class DeterminismTests
         replay.Save(file);
         byte[] bytes = file.ToArray();
         bytes[8] ^= 1; // the seed
-        Assert.Throws<InvalidDataException>(() => Replay.Load(new MemoryStream(bytes)).Play());
+        Assert.Throws<InvalidDataException>(() => Replay.Load(new MemoryStream(bytes), Make.Rules).Play());
     }
 
     [Fact]
     public void Other_files_are_refused() =>
-        Assert.Throws<InvalidDataException>(() => Replay.Load(new MemoryStream(new byte[64])));
+        Assert.Throws<InvalidDataException>(() => Replay.Load(new MemoryStream(new byte[64]), Make.Rules));
 
     /// <summary>These can differ between computers, so the rules may not use them.</summary>
     [Fact]

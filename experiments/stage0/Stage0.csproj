@@ -3,6 +3,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
-    <RootNamespace>Tappa0</RootNamespace>
+    <RootNamespace>Stage0</RootNamespace>
   </PropertyGroup>
 </Project>

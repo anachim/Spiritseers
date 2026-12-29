@@ -2,9 +2,11 @@ namespace Spiritseers.Simulation.Tests;
 
 internal static class Make
 {
+    public static Rules Rules { get; } = Simulation.Rules.Load(Path.Combine(AppContext.BaseDirectory, "data"));
+
     public static World Flat(int sizeLog2 = 6, int height = 20)
     {
-        var world = new World(sizeLog2);
+        var world = new World(sizeLog2, Rules);
         for (int i = 0; i < world.CellCount; i++) world.SetHeight(i, height);
         world.FillLowGround();
         return world;
@@ -12,7 +14,7 @@ internal static class Make
 
     public static World Random(ulong seed, int sizeLog2 = 6)
     {
-        var world = new World(sizeLog2);
+        var world = new World(sizeLog2, Rules);
         MapGenerator.Fill(world, seed);
         // Extra bumps: small maps from the generator are too gentle to stress the paths.
         var random = new DeterministicRandom(seed);
@@ -25,7 +27,7 @@ internal static class Make
     /// <summary>A flat match, so a test controls every obstacle.</summary>
     public static Match FlatMatch(int units, int sizeLog2 = 6)
     {
-        var match = new Match(new MatchSetup(1, sizeLog2, units));
+        var match = new Match(new MatchSetup(1, sizeLog2, units), Rules);
         for (int i = 0; i < match.World.CellCount; i++) match.World.SetHeight(i, 20);
         match.Step([]);
         return match;

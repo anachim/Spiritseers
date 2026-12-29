@@ -1,0 +1,127 @@
+{
+  "match": { "seed": 7, "mostTicksPerFrame": 4, "fastSpeed": 4 },
+
+  "camera": {
+    "nearDistance": 18, "farGlobeRadii": 3.3, "fieldOfView": 45, "nearPlane": 0.5, "farPlane": 2000,
+    "startZoom": 0.35, "homeZoom": 0.35, "doubleClickZoom": 0.3, "springZoom": 0.45, "zoomStep": 0.06,
+    "ease": 7, "movePerDistance": 0.9, "fastestMove": 130, "longestDrag": 40, "edgePixels": 6,
+    "keyTurn": 1.8, "mouseTurn": 0.006,
+    "nearPitch": 30, "middlePitch": 50, "farPitch": 90, "middleZoom": 0.4,
+    "nearRadius": 1.5, "globeZoom": 0.65, "centreFromZoom": 0.5, "clearance": 3, "homeOffset": 3,
+    "spaceFromZoom": 0.45, "spaceToZoom": 0.85, "sky": [0.55, 0.72, 0.88], "space": [0.015, 0.02, 0.05],
+    "shadowPerDistance": 3, "nearestShadow": 120, "farthestShadow": 900
+  },
+
+  "light": {
+    "ambient": [0.62, 0.72, 0.88], "ambientEnergy": 0.55,
+    "sun": [1, 0.95, 0.85], "sunEnergy": 1.7, "sunPitch": -48, "sunYaw": -38
+  },
+
+  "people": {
+    "tribes": [[0.2, 0.45, 0.95], [0.9, 0.25, 0.2]],
+    "selected": [1, 0.9, 0.2],
+    "middleHeight": 0.9, "growFromDistance": 200, "turnEase": 10, "smallestTurnStep": 0.06,
+    "clickReach": 60, "smallestClick": 10, "hiddenMargin": 1.5
+  },
+
+  "scenery": {
+    "tribes": [[0.35, 0.55, 1], [1, 0.4, 0.32]],
+    "refreshTicks": 5,
+    "site": [0.75, 0.7, 0.6], "siteBlend": 0.6, "siteLowest": 0.12, "siteWoodShare": 0.3, "damageDarkens": 0.5,
+    "flag": [1, 0.85, 0.2], "homeRing": 2.6,
+    "canPlace": [0.4, 1, 0.4], "cannotPlace": [1, 0.25, 0.2], "ghostGlow": 2,
+    "sizeLeast": 0.85, "sizeSpread": 0.3
+  },
+
+  "sources": [
+    { "source": "tree", "emptySize": 0.25 },
+    { "source": "rock", "emptySize": 0.45 },
+    { "source": "berries", "emptySize": 0.45 }
+  ],
+
+  "resources": [
+    { "resource": "food", "name": "Food", "color": [1, 0.55, 0.5], "loadColor": [0.85, 0.2, 0.3] },
+    { "resource": "wood", "name": "Wood", "color": [0.85, 0.65, 0.42], "loadColor": [0.5, 0.33, 0.18] },
+    { "resource": "stone", "name": "Stone", "color": [0.78, 0.8, 0.86], "loadColor": [0.6, 0.62, 0.66] }
+  ],
+
+  "buildings": [
+    { "building": "house", "name": "House", "key": "C", "description": "Whoever looks after it fetches food from storage and raises new people." },
+    { "building": "field", "name": "Field", "key": "V", "description": "Food that never runs out." },
+    { "building": "depot", "name": "Depot", "key": "B", "description": "Stores everything. The first one is free." },
+    { "building": "granary", "name": "Granary", "key": "Y", "description": "Stores food only: put it beside the fields." },
+    { "building": "woodshed", "name": "Woodshed", "key": "U", "description": "Stores wood only: put it beside the woods." },
+    { "building": "stoneyard", "name": "Stoneyard", "key": "I", "description": "Stores stone only: put it beside the rocks." }
+  ],
+
+  "controls": {
+    "clickSlack": 6,
+    "brushRadius": 8, "brushStep": 2, "smallestBrush": 4, "largestBrush": 30, "brushStrength": 5
+  },
+
+  "keys": {
+    "forward": "W", "back": "S", "left": "A", "right": "D", "turnLeft": "Q", "turnRight": "E",
+    "north": "N", "home": "Space", "edgeScroll": "F", "fullscreen": "F11", "help": "H",
+    "idle": "Tab", "cancel": "Escape", "demolish": "X",
+    "brush": "T", "spring": "K", "nextSpring": "J", "speed": "G"
+  },
+
+  "hud": {
+    "panel": [0.08, 0.09, 0.12], "panelOpacity": 0.72, "corner": 8, "paddingSide": 16, "paddingTop": 7,
+    "margin": 10, "separation": 22, "outline": 6,
+    "alert": [1, 0.78, 0.35], "hint": [1, 1, 1], "quietOpacity": 0.7,
+    "left": 16, "helpHintTop": 12, "statusTop": 44, "helpTop": 84,
+    "box": [1, 0.9, 0.2], "boxOpacity": 0.2
+  },
+
+  "texts": {
+    "people": "People {0}/{1}",
+    "idle": "Idle {0}",
+    "idleTip": "Select everyone without a job",
+    "stock": "{0} {1}",
+    "buildButton": "{0}  {1}",
+    "buildCost": "{0} wood",
+    "buildPlaces": "{0} places",
+    "buildFarmers": "{0} farmers",
+    "demolish": "Demolish",
+    "demolishTip": "Gives back {0}% of the wood, or all of it when unfinished",
+    "helpHint": "{0}: controls",
+
+    "noStore": "Nowhere to store: {0}",
+    "siteWaits": "A building site is waiting: nobody is idle",
+    "noPlaces": "The houses are full",
+    "needsFood": "Food is needed to raise new people",
+
+    "hintBrush": "{0} m brush: click raises, Shift+click lowers",
+    "hintDemolish": "Click one of your buildings to demolish it",
+    "hintPlace": "Choose where to build",
+    "hintRally": "Right click: where newborns go",
+    "hintRallySet": "Right click: change where newborns go. On the house: they stay here",
+    "hintOnePerson": "1 person: right click a resource, field, building site or house to work",
+    "hintPeople": "{0} people: right click a resource, field, building site or house to work",
+    "status": "{0} fps    time {1}:{2:00}    selected {3}    simulation {4:0.0} ms    x{5}",
+
+    "help": [
+      "Click or drag a box: select your people",
+      "Right click a tree, rock, bush, field or building site:",
+      "  they work there until you say otherwise",
+      "Right click elsewhere: they go there",
+      "People selected, right click a house: one looks after it.",
+      "  They fetch food from storage, bring it home,",
+      "  and a new person is born",
+      "Click a house, then right click: where newborns go",
+      "  (Shift: the same for every house)",
+      "{idle}: select who is idle     {cancel}: cancel",
+      "{demolish}: demolish     Shift: place more than one",
+      "",
+      "Wheel: zoom     {forward}{left}{back}{right} or right drag: move",
+      "{turnLeft} / {turnRight}: turn     {north}: north     {home}: back to the village",
+      "{edgeScroll}: move at the edges     {fullscreen}: full screen",
+      "",
+      "Testing tools",
+      "{speed}: fast time",
+      "{brush}: brush (Shift lowers, Ctrl+wheel changes its size)",
+      "{spring}: create a spring     {nextSpring}: go to the next one"
+    ]
+  }
+}

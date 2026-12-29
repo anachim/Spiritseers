@@ -11,19 +11,18 @@ public sealed class MatchRunner
 {
     private const double TickSeconds = 1.0 / Match.TicksPerSecond;
 
-    // After a hitch the match slows down instead of freezing the window while it catches up.
-    private const int MostTicksPerFrame = 4;
-
     private readonly List<Command> _waiting = [];
     private readonly Replay _recording;
     private Vector2[] _before, _now;
     private float[] _heading;
     private double _clock;
 
-    public MatchRunner(MatchSetup setup)
+    public int Speed { get; set; } = 1;
+
+    public MatchRunner(MatchSetup setup, Rules rules)
     {
-        Match = new Match(setup);
-        _recording = new Replay(setup);
+        Match = new Match(setup, rules);
+        _recording = new Replay(setup, rules);
         _before = [];
         _now = [];
         _heading = [];
@@ -40,7 +39,7 @@ public sealed class MatchRunner
     /// <summary>Returns how many ticks went by.</summary>
     public int Advance(double seconds)
     {
-        _clock = Math.Min(_clock + seconds, TickSeconds * MostTicksPerFrame);
+        _clock = Math.Min(_clock + seconds * Speed, TickSeconds * Look.Now.Match.MostTicksPerFrame);
         int ticks = 0;
         for (; _clock >= TickSeconds; _clock -= TickSeconds, ticks++) Tick();
         return ticks;
@@ -66,7 +65,11 @@ public sealed class MatchRunner
             var p = Match.Units.Position(i);
             _now[i] = new Vector2(p.X, p.Z) / Fixed.One;
         }
-        if (_before.Length != count) _before = (Vector2[])_now.Clone();
+        // Newcomers have no earlier place: start them where they are.
+        int known = _before.Length;
+        if (known == count) return;
+        Array.Resize(ref _before, count);
+        for (int i = known; i < count; i++) _before[i] = _now[i];
     }
 
     /// <summary>Where to draw a unit between the last two ticks, in metres.</summary>
@@ -80,7 +83,7 @@ public sealed class MatchRunner
     {
         var step = planet.WrapDelta(_now[unit] - _before[unit]);
         // Ignore the small shoves inside a standing crowd.
-        if (step.Length() > 0.06f) _heading[unit] = Mathf.LerpAngle(_heading[unit], Mathf.Atan2(step.X, step.Y), ease);
+        if (step.Length() > Look.Now.People.SmallestTurnStep) _heading[unit] = Mathf.LerpAngle(_heading[unit], Mathf.Atan2(step.X, step.Y), ease);
         return _heading[unit];
     }
 }

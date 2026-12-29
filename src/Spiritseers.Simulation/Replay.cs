@@ -1,11 +1,11 @@
 namespace Spiritseers.Simulation;
 
 /// <summary>A match as setup plus commands, with checksums to prove a playback is faithful.</summary>
-public sealed class Replay(MatchSetup setup)
+public sealed class Replay(MatchSetup setup, Rules rules)
 {
     public const int ChecksumInterval = Match.TicksPerSecond;
     private const uint Magic = 0x52505353; // "SSPR"
-    private const int Version = 2;
+    private const int Version = 6;
 
     private readonly List<(int Tick, Command Command)> _commands = [];
     private readonly List<ulong> _checksums = [];
@@ -27,7 +27,7 @@ public sealed class Replay(MatchSetup setup)
     /// <summary>Plays the match again. Throws at the first checksum that differs.</summary>
     public Match Play(Action<Match>? afterTick = null)
     {
-        var simulation = new Match(Setup);
+        var simulation = new Match(Setup, rules);
         var now = new List<Command>();
         int next = 0;
         for (int tick = 0; tick < Ticks; tick++)
@@ -47,10 +47,12 @@ public sealed class Replay(MatchSetup setup)
         using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         writer.Write(Magic);
         writer.Write(Version);
+        writer.Write(rules.Fingerprint);
         writer.Write(Setup.Seed);
         writer.Write(Setup.SizeLog2);
         writer.Write(Setup.UnitsPerPlayer);
         writer.Write(Setup.Springs);
+        writer.Write(Setup.Villages);
         writer.Write(Ticks);
         writer.Write(_commands.Count);
         foreach (var (tick, command) in _commands)
@@ -61,12 +63,13 @@ public sealed class Replay(MatchSetup setup)
         foreach (ulong checksum in _checksums) writer.Write(checksum);
     }
 
-    public static Replay Load(Stream stream)
+    public static Replay Load(Stream stream, Rules rules)
     {
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         if (reader.ReadUInt32() != Magic) throw new InvalidDataException("This is not a Spiritseers replay.");
         if (reader.ReadInt32() is var version and not Version) throw new InvalidDataException($"Replay version {version} is not supported.");
-        var replay = new Replay(new MatchSetup(reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32())) { Ticks = reader.ReadInt32() };
+        if (reader.ReadUInt64() != rules.Fingerprint) throw new InvalidDataException("This replay was recorded with different data files.");
+        var replay = new Replay(new MatchSetup(reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean()), rules) { Ticks = reader.ReadInt32() };
         int count = reader.ReadInt32();
         for (int i = 0, last = 0; i < count; i++)
         {

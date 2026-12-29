@@ -1,0 +1,7 @@
+{
+  "groupRoutesPerTick": 4,
+  "workerRoutesPerTick": 12,
+  "workerRouteCells": 8000,
+  "lookAheadCells": 5,
+  "escapeRangeCells": 16
+}

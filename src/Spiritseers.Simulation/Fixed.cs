@@ -6,6 +6,9 @@ public static class Fixed
     public const int Shift = 10;
     public const int One = 1 << Shift;
 
+    /// <summary>From millimetres, or millimetres per second split into ticks, to the nearest unit.</summary>
+    internal static int FromMillimetres(int millimetres, int parts = 1) => (int)(((long)millimetres * One + 500L * parts) / (1000L * parts));
+
     public static int Sqrt(long value)
     {
         if (value <= 0) return 0;

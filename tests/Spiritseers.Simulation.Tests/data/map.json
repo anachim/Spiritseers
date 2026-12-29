@@ -1,0 +1,40 @@
+{
+  "sizeLog2": 9,
+  "springs": 3,
+  "springSpacingPercent": 25,
+  "riverSeconds": 120,
+
+  "lowestDecimetres": -100,
+  "highestDecimetres": 320,
+  "octaves": 4,
+  "featuresAcross": 8,
+  "seaNoise": 470,
+  "heightPercent": 90,
+  "mountainsFromDecimetres": 90,
+  "mountainSteepnessPercent": 300,
+  "summitsFromDecimetres": 200,
+  "summitsRoomDecimetres": 140,
+  "summitsSoftnessDecimetres": 240,
+
+  "startHeightDecimetres": 30,
+  "startFlatPermille": 50,
+  "startBlendPermille": 143,
+  "startSources": [
+    { "source": "berries", "x": 9, "z": 5, "radius": 2, "spacing": 2 },
+    { "source": "tree", "x": -13, "z": -7, "radius": 6, "spacing": 2 },
+    { "source": "tree", "x": 12, "z": -13, "radius": 5, "spacing": 2 },
+    { "source": "rock", "x": -11, "z": 12, "radius": 2, "spacing": 2 }
+  ],
+
+  "sourcesClearOfStart": 24,
+  "sourcesFromDecimetres": 12,
+  "sourcesToDecimetres": 170,
+  "sourcesSteepestDecimetres": 8,
+  "patches": [
+    { "source": "tree", "noiseAbove": 560, "per1024": 160 },
+    { "source": "rock", "noiseAbove": 700, "per1024": 60 }
+  ],
+  "scattered": [
+    { "source": "berries", "per1024": 1 }
+  ]
+}

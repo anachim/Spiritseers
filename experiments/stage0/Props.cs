@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 
-namespace Tappa0;
+namespace Stage0;
 
 /// <summary>Placeholder meshes and the instanced sets that draw them.</summary>
 public static class Props

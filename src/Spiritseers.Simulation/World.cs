@@ -6,14 +6,10 @@ namespace Spiritseers.Simulation;
 /// </summary>
 public sealed class World
 {
-    public const int MinHeight = -100, MaxHeight = 320;
+    /// <summary>Limits of what the types and the memory can hold.</summary>
+    internal const int SmallestLog2 = ChunkShift + 1, LargestLog2 = 12;
 
-    /// <summary>Largest climb per cell that costs nothing extra.</summary>
-    public const int GentleClimb = 4;
-
-    /// <summary>Largest height difference per cell that can be walked.</summary>
-    public const int SteepestClimb = 10;
-
+    /// <summary>A diagonal is about 1.4 times a side: geometry, not balance.</summary>
     public const int StraightCost = 10, DiagonalCost = 14;
 
     internal const int ChunkShift = 4, ChunkSize = 1 << ChunkShift;
@@ -21,20 +17,28 @@ public sealed class World
     /// <summary>The four straight neighbours come first, then the diagonals.</summary>
     internal static readonly (int X, int Z)[] Neighbours = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)];
 
-    private readonly int _log2;
+    private readonly int _log2, _gentle, _steepest, _uphill, _uphillDiagonal, _lowest, _highest;
     private readonly short[] _heights;
+    private readonly bool[] _built;
     private readonly List<int> _changed = [];
 
-    public World(int sizeLog2)
+    public World(int sizeLog2, Rules rules)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(sizeLog2, ChunkShift + 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(sizeLog2, 12);
+        ArgumentOutOfRangeException.ThrowIfLessThan(sizeLog2, SmallestLog2);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(sizeLog2, LargestLog2);
         _log2 = sizeLog2;
         Size = 1 << sizeLog2;
         _heights = new short[Size * Size];
-        Water = new Water(this);
+        _built = new bool[Size * Size];
+        Rules = rules;
+        (_gentle, _steepest) = (rules.Movement.GentleClimbDecimetres, rules.Movement.SteepestClimbDecimetres);
+        // A route weighs a climb by the time it takes.
+        (_uphill, _uphillDiagonal) = (StraightCost * 100 / rules.Movement.UphillSpeedPercent, DiagonalCost * 100 / rules.Movement.UphillSpeedPercent);
+        (_lowest, _highest) = (rules.Map.LowestDecimetres, rules.Map.HighestDecimetres);
+        Water = new Water(this, rules.Water);
     }
 
+    public Rules Rules { get; }
     public int Size { get; }
     public int SizeLog2 => _log2;
     public int CellCount => _heights.Length;
@@ -59,6 +63,16 @@ public sealed class World
     public int CellAt(Point p) => Index((p.X + Fixed.One / 2) >> Fixed.Shift, (p.Z + Fixed.One / 2) >> Fixed.Shift);
     public Point CentreOf(int index) => Point.AtCell(XOf(index), ZOf(index));
 
+    /// <summary>Nobody can stand here: deep water or a building.</summary>
+    public bool IsBlocked(int index) => _built[index] || Water.IsDeep(index);
+
+    internal void SetBuilt(int index, bool built)
+    {
+        if (_built[index] == built) return;
+        _built[index] = built;
+        _changed.Add(index);
+    }
+
     public Point Wrap(int x, int z)
     {
         int mask = (Size << Fixed.Shift) - 1;
@@ -74,6 +88,21 @@ public sealed class World
 
     internal int CellDelta(int from, int to) => ((to - from + Size / 2) & (Size - 1)) - Size / 2;
 
+    /// <summary>How many cells apart, counting a diagonal as one.</summary>
+    public int Spacing(int a, int b) =>
+        Math.Max(Math.Abs(CellDelta(XOf(a), XOf(b))), Math.Abs(CellDelta(ZOf(a), ZOf(b))));
+
+    /// <summary>Straight distance between two cells, in fixed-point units.</summary>
+    internal int Distance(int a, int b) =>
+        Fixed.Length(CellDelta(XOf(a), XOf(b)) * Fixed.One, CellDelta(ZOf(a), ZOf(b)) * Fixed.One);
+
+    /// <summary>All cells of the square around a centre, row by row.</summary>
+    public IEnumerable<int> Square(int centre, int half)
+    {
+        for (int dz = -half; dz <= half; dz++)
+        for (int dx = -half; dx <= half; dx++) yield return Index(XOf(centre) + dx, ZOf(centre) + dz);
+    }
+
     /// <summary>Cost of walking to a neighbour, or zero when it cannot be reached directly.</summary>
     public int StepCost(int index, int direction)
     {
@@ -83,16 +112,19 @@ public sealed class World
         if (direction < 4)
         {
             if (!Open(index, to)) return 0;
-            return _heights[to] - _heights[index] > GentleClimb ? StraightCost * 2 : StraightCost;
+            return _heights[to] - _heights[index] > _gentle ? _uphill : StraightCost;
         }
         // A diagonal needs both ways around the corner, or bodies would clip through cliffs.
         int sideX = Index(x + dx, z), sideZ = Index(x, z + dz);
         if (!Open(index, sideX) || !Open(index, sideZ) || !Open(sideX, to) || !Open(sideZ, to)) return 0;
-        return _heights[to] - _heights[index] > GentleClimb * 3 / 2 ? DiagonalCost * 2 : DiagonalCost;
+        return _heights[to] - _heights[index] > _gentle * 3 / 2 ? _uphillDiagonal : DiagonalCost;
     }
 
+    /// <summary>Steep enough to slow people down.</summary>
+    internal bool IsClimb(int from, int to) => _heights[to] - _heights[from] > _gentle;
+
     private bool Open(int a, int b) =>
-        !IsWater(a) && !IsWater(b) && Math.Abs(_heights[a] - _heights[b]) <= SteepestClimb;
+        !IsBlocked(a) && !IsBlocked(b) && Math.Abs(_heights[a] - _heights[b]) <= _steepest;
 
     /// <summary>Raises or lowers a round area, strongest in the middle.</summary>
     public void Reshape(int centreX, int centreZ, int radius, int amount)
@@ -110,7 +142,7 @@ public sealed class World
 
     public void SetHeight(int index, int height)
     {
-        height = Math.Clamp(height, MinHeight, MaxHeight);
+        height = Math.Clamp(height, _lowest, _highest);
         if (_heights[index] == height) return;
         _heights[index] = (short)height;
         _changed.Add(index);
